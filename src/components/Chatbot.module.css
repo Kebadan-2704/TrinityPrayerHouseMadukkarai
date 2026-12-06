@@ -50,7 +50,7 @@
   box-shadow: 0 8px 24px rgba(212, 185, 120, 0.35);
   transition: box-shadow 0.3s ease;
   z-index: 10000;
-  animation: fabEntry 0.75s var(--ease-spring) 2s both;
+  animation: fabEntry 0.4s var(--ease-spring) 0.2s both;
   position: relative;
 }
 

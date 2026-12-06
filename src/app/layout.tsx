@@ -373,6 +373,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://www.youtube-nocookie.com" />
         <link rel="preconnect" href="https://i.ytimg.com" />
         <link rel="preconnect" href="https://flagcdn.com" />
+        <link rel="preconnect" href="https://chatbot.codexapi.workers.dev" />
+        <link rel="dns-prefetch" href="https://chatbot.codexapi.workers.dev" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

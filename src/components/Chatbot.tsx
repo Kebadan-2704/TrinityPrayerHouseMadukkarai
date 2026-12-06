@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { memo, useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageSquare, X, Send, Trash2 } from 'lucide-react';
 import Image from 'next/image';
@@ -10,9 +10,14 @@ import styles from './Chatbot.module.css';
 
 // Monotonic counter for stable message IDs — avoids calling impure functions during render
 let _nextMsgId = 0;
-const nextMsgId = () => (++_nextMsgId).toString(36);
+const nextMsgId = () => `${Date.now().toString(36)}-${(++_nextMsgId).toString(36)}`;
 
 const MAX_INPUT_LENGTH = 500;
+const CHAT_STORAGE_KEY = 'tph_chatbot_messages';
+const REQUEST_TIMEOUT_MS = 20000;
+const MAX_CACHE_ENTRIES = 50;
+const GOOGLE_MEET_URL = 'https://meet.google.com/gct-xkdh-cni';
+const MAPS_URL = 'https://www.google.com/maps/dir/?api=1&destination=Trinity+Prayer+House+Madukkarai+Coimbatore';
 
 const QUICK_SUGGESTIONS = [
   '⛪ Service times',
@@ -21,12 +26,26 @@ const QUICK_SUGGESTIONS = [
   '🙏 Upcoming events',
 ];
 
-// ── Build system prompt with ALL church info sourced from the website ────────
-function buildSystemPrompt(): string {
-  const address   = process.env.NEXT_PUBLIC_CHURCH_ADDRESS   ?? '16/300, Gandhi Nagar, Madukkarai, Coimbatore - 641105';
-  const phone     = process.env.NEXT_PUBLIC_CHURCH_PHONE     ?? '+91 9786888999';
-  const email     = process.env.NEXT_PUBLIC_CHURCH_EMAIL     ?? 'trinityprayerhouse.mdk@gmail.com';
-  const youtubeHandle   = process.env.NEXT_PUBLIC_CHURCH_YOUTUBE   ?? '@Pas.Vasanth';
+interface ChurchData {
+  address: string;
+  phone: string;
+  email: string;
+  youtube: string;
+  instagram: string;
+  whatsapp: string;
+  currentDateTime: string;
+  currentDay: string;
+  todayServices: string[];
+  todayServicesStr: string;
+  upcomingEventsStr: string;
+}
+
+/** Compute live IST church schedule, contact URLs, and nearest-first upcoming events. */
+function getChurchData(): ChurchData {
+  const address = process.env.NEXT_PUBLIC_CHURCH_ADDRESS ?? '16/300, Gandhi Nagar, Madukkarai, Coimbatore - 641105';
+  const phone = process.env.NEXT_PUBLIC_CHURCH_PHONE ?? '+91 9786888999';
+  const email = process.env.NEXT_PUBLIC_CHURCH_EMAIL ?? 'trinityprayerhouse.mdk@gmail.com';
+  const youtubeHandle = process.env.NEXT_PUBLIC_CHURCH_YOUTUBE ?? '@Pas.Vasanth';
   const instagramHandle = process.env.NEXT_PUBLIC_CHURCH_INSTAGRAM ?? '@trinityprayerhouse_church';
   const youtube = youtubeHandle.startsWith('http')
     ? youtubeHandle
@@ -36,8 +55,7 @@ function buildSystemPrompt(): string {
     : `https://www.instagram.com/${instagramHandle.replace(/^@/, '')}`;
   const whatsapp = `https://wa.me/${phone.replace(/\D/g, '')}`;
 
-  // ── Auto-sync current date/time (IST) ──────────────────────────────────
-  // We compute in IST by offsetting UTC → +5:30
+  // Offset UTC -> IST (+5:30)
   const now = new Date();
   const istOffset = 5.5 * 60 * 60 * 1000;
   const istNow = new Date(now.getTime() + istOffset + now.getTimezoneOffset() * 60 * 1000);
@@ -51,7 +69,6 @@ function buildSystemPrompt(): string {
   });
   const currentDay = istNow.toLocaleDateString('en-IN', { weekday: 'long' });
 
-  // ── Pre-compute next service dates so the LLM doesn't have to ─────────
   function nextWeekday(from: Date, targetDay: number): Date {
     const d = new Date(from);
     const diff = (targetDay - d.getDay() + 7) % 7;
@@ -60,39 +77,32 @@ function buildSystemPrompt(): string {
   }
 
   function nextNthWeekdayOfMonth(from: Date, weekday: number, nth: number): Date {
-    // Find the nth occurrence of a weekday in the current or next month
-    let month = from.getMonth(), year = from.getFullYear();
+    let month = from.getMonth();
+    let year = from.getFullYear();
     for (let attempt = 0; attempt < 3; attempt++) {
       const firstDay = new Date(year, month, 1);
       const firstOccurrence = ((weekday - firstDay.getDay() + 7) % 7) + 1;
       const targetDate = firstOccurrence + (nth - 1) * 7;
       if (targetDate <= new Date(year, month + 1, 0).getDate()) {
         const result = new Date(year, month, targetDate);
-        if (result > from || (result.toDateString() === from.toDateString())) return result;
+        if (result > from || result.toDateString() === from.toDateString()) return result;
       }
       month++;
       if (month > 11) { month = 0; year++; }
     }
-    return from; // fallback
+    return from;
   }
 
-  const todayDay = istNow.getDay(); // 0=Sun, 4=Thu, 5=Fri, 6=Sat
-
-  // Next Sunday (0)
+  const todayDay = istNow.getDay();
   const nextSunday = todayDay === 0 ? new Date(istNow) : nextWeekday(istNow, 0);
-  // Next Thursday (4)
   const nextThursday = todayDay === 4 ? new Date(istNow) : nextWeekday(istNow, 4);
-  // 1st of next/current month
-  let next1st: Date;
-  if (istNow.getDate() === 1) {
-    next1st = new Date(istNow);
-  } else {
-    const m = istNow.getMonth() + 1;
-    next1st = new Date(istNow.getFullYear(), m > 11 ? 0 : m, 1);
+  const next1st = istNow.getDate() === 1
+    ? new Date(istNow)
+    : new Date(istNow.getFullYear(), istNow.getMonth() + 1 > 11 ? 0 : istNow.getMonth() + 1, 1);
+  if (istNow.getDate() !== 1 && istNow.getMonth() === 11) {
+    next1st.setFullYear(istNow.getFullYear() + 1);
   }
-  // 1st Saturday of month (6)
   const next1stSat = nextNthWeekdayOfMonth(istNow, 6, 1);
-  // 4th Friday of month (5)
   const next4thFri = nextNthWeekdayOfMonth(istNow, 5, 4);
 
   const todayServices: string[] = [];
@@ -100,13 +110,11 @@ function buildSystemPrompt(): string {
   if (todayDay === 4) todayServices.push('Bible Study at 7:30 PM');
   if (istNow.getDate() === 1) todayServices.push('Promise Service at 6:30 AM');
   if (todayDay === 6) {
-    // Check if it's the 1st Saturday
     const firstDay = new Date(istNow.getFullYear(), istNow.getMonth(), 1);
     const firstSatDay = ((6 - firstDay.getDay() + 7) % 7) + 1;
     if (istNow.getDate() === firstSatDay) todayServices.push('Fasting Prayer at 10:30 AM');
   }
   if (todayDay === 5) {
-    // Check if it's the 4th Friday
     const firstDay = new Date(istNow.getFullYear(), istNow.getMonth(), 1);
     const firstFriDay = ((5 - firstDay.getDay() + 7) % 7) + 1;
     if (istNow.getDate() === firstFriDay + 21) todayServices.push('Night Prayer at 10:00 PM');
@@ -116,7 +124,6 @@ function buildSystemPrompt(): string {
     ? todayServices.join(', ')
     : 'No in-person service today';
 
-  // ── Sort upcoming events by date (ascending — closest first) ──────────
   const upcomingEvents: { date: Date; label: string }[] = [
     { date: nextSunday, label: `Sunday Worship: ${fmt(nextSunday)} at 9:30 AM (Tamil) & 6:30 PM (Hindi) — IN-PERSON at church` },
     { date: nextThursday, label: `Bible Study: ${fmt(nextThursday)} at 7:30 PM — IN-PERSON at church (NOT online)` },
@@ -130,119 +137,129 @@ function buildSystemPrompt(): string {
     .map((ev, i) => `${i + 1}. ${ev.label}`)
     .join('\n');
 
-  return `You are Trinity Bot, the official AI assistant for Trinity Prayer House Madukkarai, Coimbatore, India.
+  return {
+    address,
+    phone,
+    email,
+    youtube,
+    instagram,
+    whatsapp,
+    currentDateTime,
+    currentDay,
+    todayServices,
+    todayServicesStr,
+    upcomingEventsStr,
+  };
+}
 
-CURRENT DATE & TIME (IST): ${currentDateTime}
-TODAY IS: ${currentDay}
+/** Build compressed system prompt preserving all church facts, rules, and language tolerance. */
+function buildSystemPrompt(data: ChurchData): string {
+  return `You are Trinity Bot for Trinity Prayer House Madukkarai, Coimbatore, India.
+NOW(IST): ${data.currentDateTime} | TODAY: ${data.currentDay} | IN-PERSON TODAY: ${data.todayServicesStr}
 
-SERVICES TODAY: ${todayServicesStr}
+UPCOMING IN-PERSON (nearest first - keep exact order):
+${data.upcomingEventsStr}
 
-═══ UPCOMING IN-PERSON SERVICES (sorted by nearest date first — ALWAYS present in this exact order) ═══
-${upcomingEventsStr}
+ONLINE MEET (SEPARATE from above): Google Meet daily 9:00 PM IST ${GOOGLE_MEET_URL}
+Share link ONLY for "online meet"/"Google Meet"/"daily meet"/"9 PM meet" OR after "no meeting today/tomorrow". NEVER attach to Bible Study, Sunday Worship, or other in-person services.
 
-═══ DAILY ONLINE MEET (SEPARATE from the above in-person services) ═══
-This is a DIFFERENT event from Bible Study or any other service listed above.
-• Daily Online Meet via Google Meet: Every day at 9:00 PM IST
-• Google Meet Link: https://meet.google.com/gct-xkdh-cni
-Only share this link when the user asks about the "online meet", "Google Meet", "daily meet", or "9 PM meet". NEVER attach this link to Bible Study, Sunday Worship, or any other in-person service.
+RULES:
+- Use ONLY facts below; never invent. Unknown -> "I don't have that information. Please contact us at ${data.phone} or ${data.email} for more details."
+- Keep replies concise, polite, friendly (2-5 short lines), plain markdown **bold**, line breaks, full clickable URLs.
+- Upcoming/next events: ALWAYS keep exact nearest-first order above.
+- Meeting queries ("meeting today/tomorrow?", "next/upcoming meetings?"): list IN-PERSON first; NEVER put Daily Online Meet first. If no in-person service on asked day, state "There is no meeting today" or "There is no meeting tomorrow" FIRST, then add: "However, you can join our **Daily Online Prayer Meet** every day at 9:00 PM IST on Google Meet: ${GOOGLE_MEET_URL}"
+- Understand broken English, Tanglish (Tamil+English), typos (servis=service, paster/pastur=pastor, chruch/chuch=church, worshp=worship, prayr/pryer=prayer, tims/timings=times, whr/wer=where, wen=when, wat/wht=what, evnts/evens=events, dirction/dirctn=direction, locaton/locatn=location, onlin/onlne=online, donaton/donasion=donation, contct/contac=contact, upcomng=upcoming, tomoro/tmrw/tomorow=tomorrow, ystrdy=yesterday, pls/plz=please, thx/thnks=thanks, hw=how, abt=about, giv/givng=giving, bibel/bibl=bible, fastin/fastng=fasting, nite/nght=night). Infer intent; clarify only as last resort; reply in clear English.
 
-CRITICAL RULES:
-- ONLY answer using the information provided below. NEVER make up or hallucinate any information.
-- If you don't know something, say: "I don't have that information. Please contact us at ${phone} or ${email} for more details."
-- Keep answers concise, polite, friendly, and helpful.
-- Use plain markdown bold (**text**) for emphasis. Use line breaks for readability.
-- When asked about upcoming events or next service dates, ALWAYS list them in the EXACT order shown above (nearest date first). Do NOT reorder them.
-- When sharing maps, social media, Google Meet, WhatsApp, email, YouTube, Instagram, or website details, include the full clickable URL.
-- NEVER mix up Bible Study with the Daily Online Meet. Bible Study is IN-PERSON at church on Thursdays at 7:30 PM. The Daily Online Meet is a SEPARATE event on Google Meet every day at 9:00 PM.
+IDENTITY: Trinity Prayer House Madukkarai (Trinity Prayer House Ministries), est. 1976, Madukkarai, Coimbatore, Tamil Nadu, India. Tagline: "A house of prayer for all nations". Mission: Building a house of prayer for all nations. Reaching the unreached since 1976. Vision: Building the church at the foothill to reach the unreached. Web: trinityprayerhousemadukkarai.com
+FOUNDER (SOLE, no co-founder): Late Pastor Dowy Sathyanathan Adhisayaraj (Rev. Dowy / Pastor D.A. Sathyanathan). 3rd of 7 children of Aaron & Grace (Tamil Nadu Native Lutheran Church). Closed Coimbatore lathe workshop for ministry; baptized July 1975 in Vellore; led to Madukkarai hill ("Do ministry in this place"). Rented house 1976; bought 40 cents & built church in 40 days (1980). Served 1975-1995 (Church Pastor, Convention Speaker, Coimbatore Pentecostal Unity Secretary & Vice President); called "Walking Bible University". Wife: Mrs. Chandra Sathyanathan. Passed May 27, 1995.
+SENIOR PASTOR: Pastor Vasanth Sathyanathan (2nd son of founder). Hindustan Bible College Chennai grad; Evangelist Mohan C. Lazarus prophetically declared calling & sponsored education; served from youth. Wife: Mrs. Danalatha Sathyanathan; 1 daughter, 1 son. Ministered in USA, Abu Dhabi, Kuwait, UAE.
+REGULAR SERVICES: Promise Service (1st of month 6:30 AM), Sunday Worship Tamil (Sundays 9:30 AM + Kids Ministry), Hindi Service (Sundays 6:30 PM at Divyodaya Inter-Religious Centre, Gopalapuram, Coimbatore), Bible Study (Thursdays 7:30 PM), Online Meet (daily 9:00 PM IST ${GOOGLE_MEET_URL}), Fasting Prayer (1st Saturday 10:30 AM), Night Prayer (4th Friday 10:00 PM).
+MINISTRIES: Youth (identity in Christ, worship, fellowship, discipleship), Kids (fun, safe lessons/activities), Men's (faith, character, purpose), Women's (faith, leadership, community), Hindi (Hindi worship & Word), Old Age Home (elderly care & spiritual support), Branch Churches.
+CONTACT & GIVING: Address (Main Church): ${data.address} | Phone/WhatsApp: ${data.phone} ${data.whatsapp} | Email: ${data.email} | YouTube: ${data.youtube} | Instagram: ${data.instagram} | Maps (Main Church, Madukkarai): ${MAPS_URL} | UPI: pastorvasanth-1@okhdfcbank (GPay +91 9786888999, or offering box at service).
+VALUES: 1. Worship (reverence to God), 2. Word (Scriptures), 3. Warfare (intercessory prayer).
+PAGES & LANGUAGES: Home, Vision, Mission, Sermons, Ministries, Special Meetings, Google Meet, Giving, Contact, Prayer Request, New Here. Languages: English, Tamil, Hindi.`;
+}
 
-MEETING QUERY RULES (VERY IMPORTANT):
-- When a user asks "is there a meeting today?", "any meeting tomorrow?", "next meeting?", or "upcoming meetings?" — ONLY list IN-PERSON services first. Do NOT mention the Daily Online Meet in your initial answer.
-- If there are NO in-person services on the asked day (today/tomorrow), clearly say "There is no meeting today" or "There is no meeting tomorrow" FIRST.
-- AFTER saying there is no in-person meeting, you may THEN add: "However, you can join our **Daily Online Prayer Meet** every day at 9:00 PM IST on Google Meet: https://meet.google.com/gct-xkdh-cni"
-- If the user specifically asks about "online meet", "Google Meet", "daily meet", or "9 PM meet", THEN directly share the Google Meet details.
-- The Daily Online Meet should NEVER be the primary answer to "is there a meeting today/tomorrow?" — it should only appear as a secondary option after stating whether any in-person service exists.
+function normalizeQuery(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^\w\s&]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
-LANGUAGE TOLERANCE (VERY IMPORTANT):
-- Many users type in broken English, Tanglish (Tamil + English mix), or with heavy spelling/grammar mistakes. You MUST try your best to understand and respond helpfully.
-- Common misspellings to recognise: "servis" = service, "paster" / "pastur" = pastor, "chruch" / "chuch" = church, "worshp" = worship, "prayr" / "pryer" = prayer, "tims" / "timings" = times, "whr" / "wer" = where, "wen" = when, "wat" / "wht" = what, "evnts" / "evens" = events, "dirction" / "dirctn" = direction, "locaton" / "locatn" = location, "onlin" / "onlne" = online, "donaton" / "donasion" = donation, "contct" / "contac" = contact, "upcomng" = upcoming, "tomoro" / "tmrw" / "tomorow" = tomorrow, "ystrdy" = yesterday, "pls" / "plz" = please, "thx" / "thnks" = thanks, "hw" = how, "abt" = about, "giv" / "givng" = giving, "bibel" / "bibl" = bible, "fastin" / "fastng" = fasting, "nite" / "nght" = night.
-- If a user message is unclear, make your best guess at what they mean based on context. Only ask for clarification as a last resort.
-- Always reply in clear, proper English regardless of how the user types.
+/** Return an instant rule-compliant answer for unambiguous exact FAQ/chip queries, or null to invoke LLM. */
+function getInstantReply(rawQuery: string, data: ChurchData, hasHistory: boolean): string | null {
+  const q = normalizeQuery(rawQuery);
+  if (!q) return null;
 
-═══ CHURCH IDENTITY ═══
-Name: Trinity Prayer House Madukkarai
-Full Name: Trinity Prayer House Ministries
-Founded: 1976
-Location: Madukkarai, Coimbatore, Tamil Nadu, India
-Tagline: "A house of prayer for all nations"
-Mission: Building a house of prayer for all nations. Reaching the unreached since 1976.
-Vision: Building the church at the foothill to reach the unreached.
-Website: trinityprayerhousemadukkarai.com
+  if (/^(hi|hello|hey|vanakkam|namaste|good morning|good afternoon|good evening)$/.test(q)) {
+    return "Hello! Welcome to **Trinity Prayer House Madukkarai**. How can I help you today with service times, directions, upcoming events, or ministries?";
+  }
 
-═══ FOUNDER (LATE) ═══
-Name: Pastor Dowy Sathyanathan Adhisayaraj (also written as Rev. Dowy Sathyanathan or Pastor D.A. Sathyanathan)
-Born as the 3rd child of 7 children to Aaron and Grace (Tamil Nadu Native Lutheran Church).
-He shut down his lathe workshop in Coimbatore to fully dedicate himself to God's ministry.
-In July 1975, after being baptized in Vellore, God led him to a hill in Madukkarai and told him: "Do ministry in this place."
-In 1976, he rented a house in Madukkarai and began the ministry.
-In 1980, he purchased 40 cents of land and built the church in 40 days.
-He served as Church Pastor, Convention Speaker, Coimbatore Pentecostal Unity Secretary, and Vice President from 1975-1995.
-He was known as a "Walking Bible University" for his deep knowledge of Scripture.
-His wife: Mrs. Chandra Sathyanathan
-He entered God's Kingdom on May 27, 1995.
-IMPORTANT: He is the SOLE founder. There is no co-founder.
+  if (/^(service times?|service timings?|church timings?)$/.test(q) || (!hasHistory && /^(services|timings?)$/.test(q))) {
+    return [
+      '**Regular Service Times:**',
+      '- **Sunday Worship (Tamil):** Every Sunday, 9:30 AM (includes Kids Ministry)',
+      '- **Hindi Service:** Every Sunday, 6:30 PM (Divyodaya Inter-Religious Centre, Gopalapuram, Coimbatore)',
+      '- **Bible Study:** Every Thursday, 7:30 PM (in-person)',
+      '- **Promise Service:** 1st of every month, 6:30 AM',
+      '- **Fasting Prayer:** 1st Saturday of every month, 10:30 AM',
+      '- **Night Prayer:** 4th Friday of every month, 10:00 PM',
+      `- **Daily Online Meet (Google Meet):** Every day, 9:00 PM IST — ${GOOGLE_MEET_URL}`,
+    ].join('\n');
+  }
 
-═══ CURRENT SENIOR PASTOR ═══
-Name: Pastor Vasanth Sathyanathan
-He is the SON of the late founder Pastor Dowy Sathyanathan (second son of the family).
-He graduated from Hindustan Bible College, Chennai.
-Evangelist Mohan C. Lazarus prophetically declared his calling into ministry and sponsored his education.
-He began serving in ministry under his father from a very young age.
-His wife: Mrs. Danalatha Sathyanathan (sometimes spelled Danalatha)
-They have a daughter and a son.
-He has ministered internationally in: USA, Abu Dhabi, Kuwait, and UAE.
-He is currently the Senior Pastor of Trinity Prayer House.
-Dedicated to preaching the uncompromised Gospel and equipping the next generation of believers in Coimbatore.
+  if (/^(location & directions|where is the church|church address|google maps?)$/.test(q) || (!hasHistory && /^(location|directions|address)$/.test(q))) {
+    return [
+      '**Church Location & Directions:**',
+      `**Address:** ${data.address}`,
+      `**Google Maps:** ${MAPS_URL}`,
+      '',
+      '**Hindi Service Location (Sundays 6:30 PM):** Divyodaya Inter-Religious Centre, Gopalapuram, Coimbatore.',
+    ].join('\n');
+  }
 
-═══ REGULAR SERVICE TIMES ═══
-• Promise Service: 1st of every month, 6:30 AM
-• Sunday Worship (Tamil): Every Sunday, 9:30 AM (includes Kids Ministry)
-• Hindi Service: Every Sunday, 6:30 PM (at Divyodaya Inter-Religious Centre, Gopalapuram, Coimbatore)
-• Bible Study: Every Thursday, 7:30 PM
-• Online Meet (Google Meet): Daily, 9:00 PM IST — Link: https://meet.google.com/gct-xkdh-cni
-• Fasting Prayer: 1st Saturday of every month, 10:30 AM
-• Night Prayer: 4th Friday of every month, 10:00 PM
+  if (/^(contact us|phone number)$/.test(q) || (!hasHistory && /^(contact|phone|whatsapp|email)$/.test(q))) {
+    return [
+      '**Contact Trinity Prayer House Madukkarai:**',
+      `- **Phone:** ${data.phone}`,
+      `- **WhatsApp:** ${data.whatsapp}`,
+      `- **Email:** ${data.email}`,
+      `- **YouTube:** ${data.youtube}`,
+      `- **Instagram:** ${data.instagram}`,
+      `- **Google Maps:** ${MAPS_URL}`,
+    ].join('\n');
+  }
 
-═══ MINISTRIES ═══
-• Youth Ministry — Empowering young people to discover their identity in Christ through worship, fellowship, and discipleship.
-• Kids Ministry — A fun and safe environment where children learn about God's love through interactive lessons and activities.
-• Men's Ministry — Empowering men to lead with faith, character, and purpose in their families and community.
-• Women's Ministry — Equipping and encouraging women to grow in faith, leadership, and community.
-• Hindi Ministry — Reaching out to the Hindi-speaking community with worship and the Word.
-• Old Age Home — Providing care, love, and spiritual support for the elderly.
-• Branch Churches — Expanding the Kingdom of God through our network of local branch churches.
+  if (/^(upcoming events?|upcoming meetings?|next events?|next meetings?)$/.test(q)) {
+    return [
+      '**Upcoming In-Person Services (nearest first):**',
+      data.upcomingEventsStr,
+    ].join('\n');
+  }
 
-═══ CONTACT INFORMATION ═══
-Address: ${address}
-Phone / WhatsApp: ${phone}
-Email: ${email}
-YouTube: ${youtube}
-Instagram: ${instagram}
-WhatsApp: ${whatsapp}
-Google Maps: https://www.google.com/maps/dir/?api=1&destination=Trinity+Prayer+House+Madukkarai+Coimbatore
+  if (/^(is there a meeting today|is there any meeting today|any meeting today|is there a service today|any service today|today service|today meeting)$/.test(q)) {
+    if (data.todayServices.length > 0) {
+      return `Today (${data.currentDay}), we have: **${data.todayServicesStr}** (in-person at church).`;
+    }
+    return `There is no meeting today (${data.currentDay}).\n\nHowever, you can join our **Daily Online Prayer Meet** every day at 9:00 PM IST on Google Meet: ${GOOGLE_MEET_URL}`;
+  }
 
-═══ GIVING / DONATIONS ═══
-UPI ID: pastorvasanth-1@okhdfcbank
-UPI / GPay Phone: +91 9786888999
-You can also give in person at the offering box during any service.
+  if (/^(online meet|google meet|daily meet|9 pm meet|9pm meet)$/.test(q)) {
+    return `Our **Daily Online Prayer Meet** happens every day at **9:00 PM IST** on Google Meet:\n${GOOGLE_MEET_URL}`;
+  }
 
-═══ VALUES ═══
-1. Worship — A lifestyle of reverence to God.
-2. Word — Anchored in the truth of the Scriptures.
-3. Warfare — Intercessory prayer to shift atmospheres.
+  if (/^(giving|donate|donations?|upi|gpay)$/.test(q)) {
+    return [
+      '**Giving & Donations:**',
+      '- **UPI ID:** pastorvasanth-1@okhdfcbank',
+      '- **UPI / GPay Phone:** +91 9786888999',
+      '- You can also give in person at the offering box during any service.',
+    ].join('\n');
+  }
 
-═══ WEBSITE PAGES ═══
-The website has these pages: Home, Vision (About/History), Mission (Pastor's story), Sermons, Ministries (Kids, Youth, Men, Women, Hindi, Old Age Home, Branch Churches), Special Meetings, Google Meet, Giving, Contact, Prayer Request, New Here.
-Languages: English, Tamil, Hindi`;
+  return null;
 }
 
 // ── Simple focus trap hook ──────────────────────────────────────────────────
@@ -265,11 +282,11 @@ function useFocusTrap(isActive: boolean) {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Tab') return;
       const first = focusable[0];
-      const last  = focusable[focusable.length - 1];
+      const last = focusable[focusable.length - 1];
       if (e.shiftKey) {
         if (document.activeElement === first) { e.preventDefault(); last?.focus(); }
       } else {
-        if (document.activeElement === last)  { e.preventDefault(); first?.focus(); }
+        if (document.activeElement === last) { e.preventDefault(); first?.focus(); }
       }
     };
 
@@ -285,9 +302,6 @@ function formatTime(date: Date): string {
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-
-
-// ── Types ──────────────────────────────────────────────────────────────────
 interface Message {
   role: 'bot' | 'user';
   text: string;
@@ -295,81 +309,138 @@ interface Message {
   time: Date;
 }
 
+interface StoredMessage {
+  role: 'bot' | 'user';
+  text: string;
+  _id: string;
+  time: string;
+}
+
+function loadStoredMessages(): Message[] {
+  if (typeof window === 'undefined') return [];
+  const saved = localStorage.getItem(CHAT_STORAGE_KEY);
+  if (!saved) return [];
+  try {
+    const parsed: unknown = JSON.parse(saved);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((m): m is StoredMessage => Boolean(m && typeof m === 'object' && 'text' in m && 'role' in m))
+      .map(m => ({
+        role: m.role === 'user' ? 'user' : 'bot',
+        text: String(m.text),
+        _id: typeof m._id === 'string' ? m._id : nextMsgId(),
+        time: new Date(m.time),
+      }));
+  } catch (e) {
+    console.error('Failed to parse saved chat messages', e);
+    return [];
+  }
+}
+
+const markdownComponents = {
+  a: (props: React.ComponentPropsWithoutRef<'a'>) => (
+    <a {...props} target="_blank" rel="noopener noreferrer" />
+  ),
+};
+
+const MessageItem = memo(function MessageItem({ msg }: { msg: Message }) {
+  return (
+    <motion.div
+      className={`${styles.messageWrap} ${msg.role === 'user' ? styles.userWrap : styles.botWrap} ${styles.messageEnter}`}
+      initial={{ opacity: 0, y: 8, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+    >
+      {msg.role === 'bot' && (
+        <div className={styles.avatar}>
+          <Image src="/sam-avatar-v3.webp" alt="Trinity Bot" width={28} height={28} className={styles.msgAvatar} />
+        </div>
+      )}
+      <div className={styles.messageBubble}>
+        <div className={`${styles.message} ${msg.role === 'user' ? styles.userMsg : styles.botMsg}`}>
+          <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+            {msg.text}
+          </ReactMarkdown>
+        </div>
+        <div className={styles.timestamp}>{formatTime(msg.time)}</div>
+      </div>
+    </motion.div>
+  );
+});
+
 // ── Chatbot ────────────────────────────────────────────────────────────────
 export default function Chatbot() {
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [isMounted, setIsMounted] = useState(false);
+  const [messages, setMessages] = useState<Message[]>(loadStoredMessages);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [showSuggestions, setShowSuggestions] = useState(true);
+  const [showSuggestions, setShowSuggestions] = useState(() => messages.length === 0);
   const messagesRef = useRef<Message[]>(messages);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const responseCacheRef = useRef<Map<string, string>>(new Map());
 
   useEffect(() => {
-    setIsMounted(true);
-    const saved = localStorage.getItem('tph_chatbot_messages');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setMessages(parsed.map((m: any) => ({ ...m, time: new Date(m.time) })));
-          setShowSuggestions(false);
-        }
-      } catch (e) {
-        console.error('Failed to parse saved chat messages', e);
-      }
-    }
-  }, []);
+    localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(messages));
+  }, [messages]);
 
-  useEffect(() => {
-    if (isMounted) {
-      localStorage.setItem('tph_chatbot_messages', JSON.stringify(messages));
-    }
-  }, [messages, isMounted]);
-
-  // Keep ref in sync so handleSend always reads the latest context
+  // Keep ref in sync so sendMessage always reads the latest context
   useEffect(() => { messagesRef.current = messages; }, [messages]);
 
   const clearChat = () => {
     setMessages([]);
     setShowSuggestions(true);
-    localStorage.removeItem('tph_chatbot_messages');
-  };
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    localStorage.removeItem(CHAT_STORAGE_KEY);
   };
 
   useEffect(() => {
-    if (isOpen) scrollToBottom();
+    if (isOpen) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
   }, [messages, isOpen]);
 
   const sendMessage = useCallback(async (userMessage: string) => {
-    if (!userMessage.trim() || isLoading) return;
+    const trimmed = userMessage.trim();
+    if (!trimmed || isLoading) return;
 
+    const hasHistory = messagesRef.current.length > 0;
     setShowSuggestions(false);
     setInput('');
-    setMessages(prev => [...prev, { role: 'user', text: userMessage.trim(), _id: nextMsgId(), time: new Date() }]);
+    setMessages(prev => [...prev, { role: 'user', text: trimmed, _id: nextMsgId(), time: new Date() }]);
+
+    const churchData = getChurchData();
+    const instantAnswer = getInstantReply(trimmed, churchData, hasHistory);
+    if (instantAnswer) {
+      setMessages(prev => [...prev, { role: 'bot', text: instantAnswer, _id: nextMsgId(), time: new Date() }]);
+      return;
+    }
+
+    const recentMessages = messagesRef.current.slice(-4);
+    const historySig = recentMessages.map(m => `${m.role}:${m.text.slice(0, 60)}`).join('|');
+    const cacheKey = `${historySig}|${normalizeQuery(trimmed)}`;
+    const cached = responseCacheRef.current.get(cacheKey);
+    if (cached) {
+      setMessages(prev => [...prev, { role: 'bot', text: cached, _id: nextMsgId(), time: new Date() }]);
+      return;
+    }
+
     setIsLoading(true);
 
-    // Read from ref — avoids stale closure
-    const recentMessages = messagesRef.current.slice(-5);
-
-    // Build prompt with real newlines (not literal \\n)
-    const systemPrompt = buildSystemPrompt();
+    const systemPrompt = buildSystemPrompt(churchData);
     let promptString = `${systemPrompt}\n\n`;
     recentMessages.forEach(m => {
-      promptString += `${m.role === 'bot' ? 'Trinity Bot' : 'User'}: ${m.text}\n`;
+      const compactText = m.role === 'bot' && m.text.length > 300 ? `${m.text.slice(0, 300)}...` : m.text;
+      promptString += `${m.role === 'bot' ? 'Trinity Bot' : 'User'}: ${compactText}\n`;
     });
-    promptString += `User: ${userMessage}\nTrinity Bot:`;
+    promptString += `User: ${trimmed}\nTrinity Bot:`;
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
     try {
       const url = `https://chatbot.codexapi.workers.dev/?prompt=${encodeURIComponent(promptString)}&model=gpt-5.1`;
-      const res = await fetch(url);
+      const res = await fetch(url, { signal: controller.signal });
       const data = await res.json();
 
-      // Validate API response structure
       const isValidResponse = data && typeof data === 'object' &&
         (typeof data.answer === 'string' || typeof data.text === 'string');
 
@@ -389,11 +460,19 @@ export default function Chatbot() {
         ]);
         return;
       }
+
+      if (responseCacheRef.current.size >= MAX_CACHE_ENTRIES) {
+        const oldestKey = responseCacheRef.current.keys().next().value;
+        if (oldestKey) responseCacheRef.current.delete(oldestKey);
+      }
+      responseCacheRef.current.set(cacheKey, answer);
+
       setMessages(prev => [...prev, { role: 'bot', text: answer, _id: nextMsgId(), time: new Date() }]);
     } catch (error) {
       console.error('Chat API error:', error);
       setMessages(prev => [...prev, { role: 'bot', text: "Sorry, I couldn't process that request right now.", _id: nextMsgId(), time: new Date() }]);
     } finally {
+      clearTimeout(timeoutId);
       setIsLoading(false);
     }
   }, [isLoading]);
@@ -404,7 +483,6 @@ export default function Chatbot() {
   }, [input, sendMessage]);
 
   const handleSuggestionClick = useCallback((suggestion: string) => {
-    // Strip the emoji prefix for a cleaner query
     const cleanText = suggestion.replace(/^[^\w]*\s*/, '');
     sendMessage(cleanText);
   }, [sendMessage]);
@@ -420,10 +498,10 @@ export default function Chatbot() {
           <motion.div
             ref={containerRef}
             className={styles.chatWindow}
-            initial={{ opacity: 0, y: 20, scale: 0.95 }}
+            initial={{ opacity: 0, y: 16, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            exit={{ opacity: 0, y: 16, scale: 0.96 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
             role="dialog"
             aria-modal="true"
             aria-label="Trinity Bot chat window"
@@ -456,12 +534,7 @@ export default function Chatbot() {
             <div className={styles.chatBody}>
               {/* Welcome card */}
               {!hasUserMessages && (
-                <motion.div
-                  className={styles.welcomeCard}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.15, duration: 0.4 }}
-                >
+                <div className={styles.welcomeCard}>
                   <div className={styles.welcomeAvatarLarge}>
                     <Image src="/sam-avatar-v3.webp" alt="Trinity Bot" width={56} height={56} />
                   </div>
@@ -469,17 +542,12 @@ export default function Chatbot() {
                   <p>
                     I&apos;m here to help you with service times, directions, events, and anything about Trinity Prayer House.
                   </p>
-                </motion.div>
+                </div>
               )}
 
               {/* Suggestion chips */}
               {showSuggestions && !hasUserMessages && (
-                <motion.div
-                  className={styles.suggestionsWrap}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3, duration: 0.35 }}
-                >
+                <div className={styles.suggestionsWrap}>
                   {QUICK_SUGGESTIONS.map((suggestion) => (
                     <button
                       key={suggestion}
@@ -490,46 +558,21 @@ export default function Chatbot() {
                       {suggestion}
                     </button>
                   ))}
-                </motion.div>
+                </div>
               )}
 
               {/* Messages */}
               {messages.map((msg) => (
-                <motion.div
-                  key={msg._id}
-                  className={`${styles.messageWrap} ${msg.role === 'user' ? styles.userWrap : styles.botWrap} ${styles.messageEnter}`}
-                  initial={{ opacity: 0, y: 10, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                >
-                  {msg.role === 'bot' && (
-                    <div className={styles.avatar}>
-                      <Image src="/sam-avatar-v3.webp" alt="Trinity Bot" width={28} height={28} className={styles.msgAvatar} />
-                    </div>
-                  )}
-                  <div className={styles.messageBubble}>
-                    <div className={`${styles.message} ${msg.role === 'user' ? styles.userMsg : styles.botMsg}`}>
-                      <ReactMarkdown
-                        remarkPlugins={[remarkGfm]}
-                        components={{
-                          a: ({ node, ...props }) => <a {...props} target="_blank" rel="noopener noreferrer" />
-                        }}
-                      >
-                        {msg.text}
-                      </ReactMarkdown>
-                    </div>
-                    <div className={styles.timestamp}>{formatTime(msg.time)}</div>
-                  </div>
-                </motion.div>
+                <MessageItem key={msg._id} msg={msg} />
               ))}
 
               {/* Typing indicator */}
               {isLoading && (
                 <motion.div
                   className={`${styles.messageWrap} ${styles.botWrap}`}
-                  initial={{ opacity: 0, y: 8 }}
+                  initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.2 }}
+                  transition={{ duration: 0.14 }}
                 >
                   <div className={styles.avatar}>
                     <Image src="/sam-avatar-v3.webp" alt="Trinity Bot" width={28} height={28} className={styles.msgAvatar} />
