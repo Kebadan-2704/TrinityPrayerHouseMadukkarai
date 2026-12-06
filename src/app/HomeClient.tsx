@@ -11,7 +11,6 @@ import StaggeredText from '@/components/ui/StaggeredText';
 import { Sun, Heart, BookOpen, Sparkles, Video } from 'lucide-react';
 import { useLang } from '@/components/LangContext';
 import Counter from '@/components/ui/Counter';
-import GradientText from '@/components/ui/GradientText';
 
 // Below-fold heavy interactive components — dynamically import them to reduce initial JS
 const ScrollReveal = dynamic(() => import('@/components/ui/ScrollReveal'), { ssr: true });
@@ -117,44 +116,12 @@ export default function HomeClient({ initialLatestSermon }: { initialLatestSermo
 
   return (
     <>
-      {/* ===== HERO with Particles ===== */}
+      {/* ===== HERO ===== */}
       <section className={styles.hero}>
         <div className={styles.heroBg}>
           <CinematicHeroBackdrop
             images={heroImages}
           />
-
-          <div className={styles.heroOverlay} />
-        </div>
-        <div className={styles.heroContent}>
-          <div className="container">
-            <div className={styles.heroTextWrap}>
-              <h2 className={`${styles.heroEyebrow} ${styles.animSlideRight}`}>{t.eyebrow}</h2>
-              <h1 className={`${styles.heroHeadline} ${styles.animFadeUp}`}>
-                {t.heroTitle1}<br /><i><GradientText colors={['#d4b978', '#f5e6b8', '#c9a84c', '#f5e6b8', '#d4b978']} animationSpeed={5}>{t.heroTitle2}</GradientText></i> {t.heroTitle3} <i><GradientText colors={['#d4b978', '#f5e6b8', '#c9a84c', '#f5e6b8', '#d4b978']} animationSpeed={5}>{t.heroTitle4}</GradientText></i>
-              </h1>
-              <p className={`${styles.heroSubtext} ${styles.animFadeUpDelay}`}>{t.heroSub}</p>
-              <div className={`${styles.heroCtas} ${styles.animFadeUpDelay2}`}>
-                <MagneticEffect>
-                  <Link
-                    href="https://www.google.com/maps/dir/?api=1&destination=Trinity+Prayer+House+Madukkarai+Coimbatore"
-                    target="_blank" rel="noopener noreferrer"
-                    className={`btn-primary ${styles.heroBtn}`}
-                  >
-                    <span className={styles.btnPulse}></span>
-                    {t.planVisit}
-                  </Link>
-                </MagneticEffect>
-                <MagneticEffect>
-                  <Link href="/sermons" className={`btn-outline ${styles.heroBtn}`}>{t.watchLatest}</Link>
-                </MagneticEffect>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className={styles.heroScroll} aria-hidden="true">
-          <span>Scroll</span>
-          <div className={styles.scrollChevron} />
         </div>
       </section>
 

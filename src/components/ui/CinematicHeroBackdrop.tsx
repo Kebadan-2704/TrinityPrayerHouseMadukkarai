@@ -87,8 +87,6 @@ export default function CinematicHeroBackdrop({ onVideoActive, images }: Props) 
           </div>
         );
       })}
-
-      <div className={styles.vignette} aria-hidden />
     </div>
   );
 }
