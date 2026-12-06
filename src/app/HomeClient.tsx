@@ -20,11 +20,7 @@ const Parallax = dynamic(() => import('@/components/ui/Parallax'), { ssr: true }
 const YouTubeEmbed = dynamic(() => import('@/components/ui/YouTubeEmbed'), { ssr: true });
 
 const heroImages = [
-  '/hero-bg.jpg',
-  '/slide-2.webp',
-  '/slide-3.webp',
-  '/slide-4.jpg',
-  '/slide-5.webp'
+  '/hero-churchfull.png',
 ];
 
 const localTranslations = {

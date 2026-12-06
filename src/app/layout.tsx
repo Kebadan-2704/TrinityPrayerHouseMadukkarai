@@ -357,8 +357,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
 
-        {/* ── LCP: preload hero image so browser fetches it before any JS runs ── */}
-        <link rel="preload" as="image" href="/hero-bg.jpg" />
+        {/* ── LCP: hero image preload is handled by next/image preload on the landing page ── */}
 
         <link rel="apple-touch-icon" href="/tph-icon-192.png" />
         <link rel="icon" type="image/png" sizes="32x32" href="/tph-icon-192.png" />
