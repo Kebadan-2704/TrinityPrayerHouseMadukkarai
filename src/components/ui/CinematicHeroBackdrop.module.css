@@ -51,6 +51,12 @@
   opacity: 1;
 }
 
+@media (max-width: 767px), (max-width: 1024px) and (orientation: portrait) {
+  .mediaLayer img {
+    object-position: 58% center;
+  }
+}
+
 .vignette {
   position: absolute;
   inset: 0;
