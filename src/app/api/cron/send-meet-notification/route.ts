@@ -1,22 +1,21 @@
+import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import webpush from 'web-push';
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 
-let supabaseAdmin: SupabaseClient | null = null;
+export const dynamic = 'force-dynamic';
 
-function getSupabaseAdmin() {
-  if (supabaseAdmin) return supabaseAdmin;
+const PUSH_BATCH_SIZE = 25;
 
-  const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '');
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-
-  if (!supabaseUrl || !serviceRoleKey) return null;
-
-  supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
-  return supabaseAdmin;
+function verifyBearerSecret(authHeader: string | null, expectedSecret: string): boolean {
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return false;
+  const provided = authHeader.slice(7);
+  const digestA = crypto.createHash('sha256').update(provided).digest();
+  const digestB = crypto.createHash('sha256').update(expectedSecret).digest();
+  return crypto.timingSafeEqual(digestA, digestB);
 }
 
-function configureWebPush() {
+function configureWebPush(): boolean {
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '';
   const privateKey = process.env.VAPID_PRIVATE_KEY || '';
 
@@ -33,8 +32,7 @@ export async function GET(request: Request) {
     return new Response('Server misconfigured - CRON_SECRET not set', { status: 500 });
   }
 
-  const authHeader = request.headers.get('authorization');
-  if (authHeader !== `Bearer ${expectedSecret}`) {
+  if (!verifyBearerSecret(request.headers.get('authorization'), expectedSecret)) {
     return new Response('Unauthorized', { status: 401 });
   }
 
@@ -50,7 +48,7 @@ export async function GET(request: Request) {
 
     const { data: subscriptions, error } = await supabase
       .from('push_subscriptions')
-      .select('*');
+      .select('id, endpoint, p256dh, auth');
 
     if (error) {
       console.error('Failed to fetch subscriptions:', error);
@@ -67,35 +65,46 @@ export async function GET(request: Request) {
       url: '/online-meet',
     });
 
-    const sendPromises = subscriptions.map(async (sub: { id: string; endpoint: string; p256dh: string; auth: string }) => {
-      const pushSubscription = {
-        endpoint: sub.endpoint,
-        keys: {
-          p256dh: sub.p256dh,
-          auth: sub.auth,
-        },
-      };
+    const expiredIds: string[] = [];
 
-      try {
-        await webpush.sendNotification(pushSubscription, payload);
-      } catch (err: unknown) {
-        if (typeof err === 'object' && err !== null && 'statusCode' in err) {
-          const statusCode = (err as { statusCode: number }).statusCode;
-          if (statusCode === 404 || statusCode === 410) {
-            console.log(`Subscription ${sub.id} expired or unsubscribed. Deleting...`);
-            await supabase.from('push_subscriptions').delete().eq('id', sub.id);
-          } else {
+    for (let i = 0; i < subscriptions.length; i += PUSH_BATCH_SIZE) {
+      const batch = subscriptions.slice(i, i + PUSH_BATCH_SIZE);
+      await Promise.all(
+        batch.map(async (sub: { id: string; endpoint: string; p256dh: string; auth: string }) => {
+          const pushSubscription = {
+            endpoint: sub.endpoint,
+            keys: { p256dh: sub.p256dh, auth: sub.auth },
+          };
+
+          try {
+            await webpush.sendNotification(pushSubscription, payload);
+          } catch (err: unknown) {
+            if (typeof err === 'object' && err !== null && 'statusCode' in err) {
+              const statusCode = (err as { statusCode: number }).statusCode;
+              if (statusCode === 404 || statusCode === 410) {
+                expiredIds.push(sub.id);
+                return;
+              }
+            }
             console.error('Failed to send push to subscription:', sub.id, err);
           }
-        } else {
-          console.error('Failed to send push to subscription:', sub.id, err);
-        }
-      }
+        })
+      );
+    }
+
+    if (expiredIds.length > 0) {
+      const { error: delErr } = await supabase
+        .from('push_subscriptions')
+        .delete()
+        .in('id', expiredIds);
+      if (delErr) console.error('Failed to prune expired push subscriptions:', delErr);
+    }
+
+    return NextResponse.json({
+      success: true,
+      count: subscriptions.length,
+      pruned: expiredIds.length,
     });
-
-    await Promise.all(sendPromises);
-
-    return NextResponse.json({ success: true, count: subscriptions.length });
   } catch (error) {
     console.error('Cron Error:', error);
     return NextResponse.json({ error: 'Server error' }, { status: 500 });

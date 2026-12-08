@@ -40,12 +40,10 @@ export default function DailyVerse() {
     const hasSeenPopup = sessionStorage.getItem('tph-verse-seen');
     if (hasSeenPopup) return;
 
-    // Get current hour (0-23) to determine the verse
-    const currentHour = new Date().getHours();
-    setVerse(verses[currentHour]);
-
     // Show popup after a short delay
     const timer = setTimeout(() => {
+      const currentHour = new Date().getHours();
+      setVerse(verses[currentHour]);
       setIsVisible(true);
     }, 2000);
 
@@ -68,7 +66,7 @@ export default function DailyVerse() {
           <X size={18} />
         </button>
       </div>
-      <p className={styles.verseText}>"{verse.text}"</p>
+      <p className={styles.verseText}>&ldquo;{verse.text}&rdquo;</p>
       <span className={styles.verseRef}>— {verse.ref}</span>
     </div>
   );

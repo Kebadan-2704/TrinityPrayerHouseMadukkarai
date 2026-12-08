@@ -1,53 +1,100 @@
-import { NextResponse } from 'next/server';
-import { getSupabase } from '@/lib/supabase';
+import { after, NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
+import { getSupabase } from '@/lib/supabase';
+import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
+import { verifySameOrigin } from '@/lib/server/origin';
+import { checkMemoryRateLimit, checkRateLimit, getClientIpHash } from '@/lib/server/rateLimit';
+import { escapeHtml, stripHeaderNewlines, validateContactInput } from '@/lib/server/validation';
+import { logSecurityEvent } from '@/lib/server/audit';
+
+export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
+  const ipHash = getClientIpHash(request);
+
+  if (!verifySameOrigin(request)) {
+    after(() => logSecurityEvent('contact_bad_origin', ipHash));
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+
+  const burst = checkMemoryRateLimit(`contact_mem:${ipHash}`, 10, 60);
+  if (!burst.allowed) {
+    after(() => logSecurityEvent('contact_burst_limited', ipHash));
+    return NextResponse.json(
+      { error: 'Too many requests. Please try again shortly.' },
+      { status: 429, headers: { 'Retry-After': String(burst.retryAfterSeconds) } }
+    );
+  }
+
+  const limit = await checkRateLimit(`contact:${ipHash}`, 5, 900);
+  if (!limit.allowed) {
+    after(() => logSecurityEvent('contact_rate_limited', ipHash));
+    return NextResponse.json(
+      { error: 'Too many messages sent. Please wait before trying again.' },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } }
+    );
+  }
+
+  let rawBody: unknown;
   try {
-    const body = await request.json();
-    const { firstName, lastName, email, phone, message, website } = body;
+    rawBody = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON payload.' }, { status: 400 });
+  }
 
-    // Honeypot check — bots fill this hidden field
-    if (website) {
-      return NextResponse.json({ success: true }, { status: 200 });
+  const parsed = validateContactInput(rawBody);
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 });
+  }
+
+  if (parsed.data.honeypot) {
+    after(() => logSecurityEvent('contact_honeypot', ipHash));
+    return NextResponse.json({ success: true }, { status: 200 });
+  }
+
+  const { firstName, lastName, email, phone, message } = parsed.data;
+
+  // Prefer service_role client; fall back to anon client only if SUPABASE_SERVICE_ROLE_KEY is not configured yet
+  const supabaseAdmin = getSupabaseAdmin();
+  const dbClient = supabaseAdmin ?? getSupabase();
+  if (!supabaseAdmin && dbClient) {
+    console.warn('Contact API falling back to anon client — configure SUPABASE_SERVICE_ROLE_KEY to enable zero-anon RLS');
+  }
+
+  if (dbClient) {
+    const { error: dbError } = await dbClient
+      .from('contact_submissions')
+      .insert({
+        first_name: firstName,
+        last_name: lastName,
+        email,
+        phone,
+        subject: 'General Enquiry',
+        message,
+        status: 'new',
+      });
+
+    if (dbError) {
+      console.error('Supabase contact save error:', dbError);
     }
+  } else {
+    console.error('Supabase contact save skipped: missing environment variables');
+  }
 
-    if (!firstName || !email || !message) {
-      return NextResponse.json(
-        { error: 'First name, email, and message are required.' },
-        { status: 400 },
-      );
-    }
+  // Send email asynchronously after returning response so SMTP latency does not block the user
+  const gmailUser = process.env.GMAIL_USER;
+  const gmailAppPassword = process.env.GMAIL_APP_PASSWORD;
 
-    // ── Save to Supabase (if configured) ──
-    const supabase = getSupabase();
-    if (supabase) {
-      const { error: dbError } = await supabase
-        .from('contact_submissions')
-        .insert({
-          first_name: firstName,
-          last_name: lastName || '',
-          email,
-          phone: phone || '',
-          subject: 'General Enquiry',
-          message,
-          status: 'new',
-        });
+  if (gmailUser && gmailAppPassword) {
+    const fullName = [firstName, lastName].filter(Boolean).join(' ');
+    const safeName = escapeHtml(fullName);
+    const safeEmail = escapeHtml(email);
+    const safePhone = escapeHtml(phone);
+    const safeMessage = escapeHtml(message);
+    const safeSubjectName = stripHeaderNewlines(fullName);
+    const safeReplyTo = stripHeaderNewlines(email);
 
-      if (dbError) {
-        console.error('Supabase contact save error:', dbError);
-      }
-    } else {
-      console.error(
-        'Supabase contact save skipped: missing environment variables',
-      );
-    }
-
-    // ── Send email via Gmail (Nodemailer) ──
-    const gmailUser = process.env.GMAIL_USER;
-    const gmailAppPassword = process.env.GMAIL_APP_PASSWORD;
-
-    if (gmailUser && gmailAppPassword) {
+    after(async () => {
       try {
         const transporter = nodemailer.createTransport({
           service: 'gmail',
@@ -55,40 +102,41 @@ export async function POST(request: Request) {
             user: gmailUser,
             pass: gmailAppPassword,
           },
+          connectionTimeout: 8000,
+          greetingTimeout: 8000,
+          socketTimeout: 10000,
         });
-
-        const fullName = [firstName, lastName].filter(Boolean).join(' ');
 
         await transporter.sendMail({
           from: `"TPH Website" <${gmailUser}>`,
           to: gmailUser,
-          replyTo: email,
-          subject: `[TPH Contact] New message from ${fullName}`,
+          replyTo: safeReplyTo,
+          subject: `[TPH Contact] New message from ${safeSubjectName}`,
           html: `
             <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #fafafa; border-radius: 12px; overflow: hidden; border: 1px solid #e0e0e0;">
               <div style="background: linear-gradient(135deg, #1a1a2e, #16213e); padding: 28px 32px;">
-                <h2 style="margin: 0; color: #c7a760; font-size: 20px;">✉️ New Contact Message</h2>
+                <h2 style="margin: 0; color: #c7a760; font-size: 20px;">New Contact Message</h2>
                 <p style="margin: 6px 0 0; color: #a0a0b8; font-size: 13px;">Trinity Prayer House Website</p>
               </div>
               <div style="padding: 28px 32px;">
                 <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
                   <tr>
                     <td style="padding: 10px 0; color: #666; width: 100px; vertical-align: top;"><strong>Name</strong></td>
-                    <td style="padding: 10px 0; color: #222;">${fullName}</td>
+                    <td style="padding: 10px 0; color: #222;">${safeName}</td>
                   </tr>
                   <tr>
                     <td style="padding: 10px 0; color: #666; vertical-align: top;"><strong>Email</strong></td>
-                    <td style="padding: 10px 0; color: #222;"><a href="mailto:${email}" style="color: #1a73e8;">${email}</a></td>
+                    <td style="padding: 10px 0; color: #222;"><a href="mailto:${safeEmail}" style="color: #1a73e8;">${safeEmail}</a></td>
                   </tr>
-                  ${phone ? `<tr>
+                  ${safePhone ? `<tr>
                     <td style="padding: 10px 0; color: #666; vertical-align: top;"><strong>Phone</strong></td>
-                    <td style="padding: 10px 0; color: #222;"><a href="tel:${phone}" style="color: #1a73e8;">${phone}</a></td>
+                    <td style="padding: 10px 0; color: #222;"><a href="tel:${safePhone}" style="color: #1a73e8;">${safePhone}</a></td>
                   </tr>` : ''}
                 </table>
                 <hr style="border: none; border-top: 1px solid #e8e8e8; margin: 20px 0;" />
                 <div style="background: #fff; border-radius: 8px; padding: 18px; border: 1px solid #eee;">
                   <p style="margin: 0 0 6px; color: #666; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;"><strong>Message</strong></p>
-                  <p style="margin: 0; color: #222; line-height: 1.7; white-space: pre-wrap;">${message}</p>
+                  <p style="margin: 0; color: #222; line-height: 1.7; white-space: pre-wrap;">${safeMessage}</p>
                 </div>
               </div>
               <div style="background: #f0f0f0; padding: 16px 32px; text-align: center;">
@@ -100,13 +148,10 @@ export async function POST(request: Request) {
       } catch (emailErr) {
         console.error('Gmail send error:', emailErr);
       }
-    } else {
-      console.error('Gmail credentials not configured — skipping email send');
-    }
-
-    return NextResponse.json({ success: true }, { status: 200 });
-  } catch (error) {
-    console.error('Contact API error:', error);
-    return NextResponse.json({ error: 'Server error' }, { status: 500 });
+    });
+  } else {
+    console.error('Gmail credentials not configured — skipping email send');
   }
+
+  return NextResponse.json({ success: true }, { status: 200 });
 }
