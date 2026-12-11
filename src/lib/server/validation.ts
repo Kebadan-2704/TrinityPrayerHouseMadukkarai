@@ -1,13 +1,42 @@
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const BASE64URL_REGEX = /^[A-Za-z0-9\-_+=]+$/;
+import { isValidEmail } from '../emailValidation';
 
-function sanitizeText(value: unknown, maxLen: number, allowNewlines = false): string {
-  if (typeof value !== 'string') return '';
-  // Strip ASCII control chars except \n / \t when multiline is permitted
+const BASE64URL_REGEX = /^[A-Za-z0-9\-_+=]+$/;
+const PHONE_REGEX = /^[+\d\s().-]{5,24}$/;
+const BIDI_ZERO_WIDTH_REGEX = /[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g;
+const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function hasPrototypePollutionKeys(value: unknown, depth = 0): boolean {
+  if (depth > 6 || value === null || typeof value !== 'object') return false;
+  if (Array.isArray(value)) {
+    return value.some((item) => hasPrototypePollutionKeys(item, depth + 1));
+  }
+  for (const key of Object.getOwnPropertyNames(value)) {
+    if (DANGEROUS_KEYS.has(key)) return true;
+    const child = (value as Record<string, unknown>)[key];
+    if (hasPrototypePollutionKeys(child, depth + 1)) return true;
+  }
+  return false;
+}
+
+function readPlainRecord(body: unknown): Record<string, unknown> | null {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
+  if (hasPrototypePollutionKeys(body)) return null;
+  return body as Record<string, unknown>;
+}
+
+function normalizeAndClean(
+  value: unknown,
+  allowNewlines = false,
+  form: 'NFC' | 'NFKC' = 'NFC'
+): string | null {
+  if (value === undefined || value === null) return '';
+  if (typeof value !== 'string') return null;
+
+  const normalized = value.normalize(form).replace(BIDI_ZERO_WIDTH_REGEX, '');
   const stripped = allowNewlines
-    ? value.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
-    : value.replace(/[\x00-\x1F\x7F]/g, ' ');
-  return stripped.trim().slice(0, maxLen);
+    ? normalized.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
+    : normalized.replace(/[\x00-\x1F\x7F]/g, ' ');
+  return stripped.trim();
 }
 
 /** Escape HTML special characters before interpolating user input into email markup. */
@@ -20,9 +49,9 @@ export function escapeHtml(str: string): string {
     .replace(/'/g, '&#39;');
 }
 
-/** Strip CR/LF from email header fields to block SMTP header injection. */
+/** Strip CR/LF and bidi controls from email header fields to block SMTP header injection. */
 export function stripHeaderNewlines(str: string): string {
-  return str.replace(/[\r\n]+/g, ' ').trim();
+  return str.replace(BIDI_ZERO_WIDTH_REGEX, '').replace(/[\r\n]+/g, ' ').trim();
 }
 
 export interface ValidContactInput {
@@ -38,33 +67,62 @@ export type ValidationOutcome<T> =
   | { ok: true; data: T }
   | { ok: false; error: string };
 
-/** Strictly validate and sanitize contact form submissions. */
+/** Strictly validate and sanitize contact form submissions without silent truncation of identity fields. */
 export function validateContactInput(body: unknown): ValidationOutcome<ValidContactInput> {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+  const record = readPlainRecord(body);
+  if (!record) {
     return { ok: false, error: 'Invalid request body.' };
   }
 
-  const record = body as Record<string, unknown>;
-  const website = sanitizeText(record.website, 200);
-  const reason = sanitizeText(record.reason, 100);
-  if (website || (reason && reason !== 'General Enquiry')) {
+  const website = Object.hasOwn(record, 'website')
+    ? (normalizeAndClean(record.website) ?? '')
+    : '';
+  const reason = Object.hasOwn(record, 'reason')
+    ? (normalizeAndClean(record.reason) ?? '')
+    : '';
+
+  if (website.slice(0, 200) || (reason && reason.slice(0, 100) !== 'General Enquiry')) {
     return {
       ok: true,
       data: { honeypot: true, firstName: '', lastName: '', email: '', phone: '', message: '' },
     };
   }
 
-  const firstName = sanitizeText(record.firstName, 80);
-  const lastName = sanitizeText(record.lastName, 80);
-  const email = sanitizeText(record.email, 254).toLowerCase();
-  const phone = sanitizeText(record.phone, 24);
-  const message = sanitizeText(record.message, 3000, true);
+  const firstName = normalizeAndClean(Object.hasOwn(record, 'firstName') ? record.firstName : undefined);
+  const lastName = normalizeAndClean(Object.hasOwn(record, 'lastName') ? record.lastName : undefined);
+  const rawEmail = normalizeAndClean(Object.hasOwn(record, 'email') ? record.email : undefined, false, 'NFKC');
+  const phone = normalizeAndClean(Object.hasOwn(record, 'phone') ? record.phone : undefined, false, 'NFKC');
+  const message = normalizeAndClean(Object.hasOwn(record, 'message') ? record.message : undefined, true);
 
+  if (
+    firstName === null ||
+    lastName === null ||
+    rawEmail === null ||
+    phone === null ||
+    message === null
+  ) {
+    return { ok: false, error: 'Invalid field types in request.' };
+  }
+
+  if (firstName.length > 80 || lastName.length > 80) {
+    return { ok: false, error: 'Name must be 80 characters or fewer.' };
+  }
+  if (rawEmail.length > 254) {
+    return { ok: false, error: 'Email address is too long.' };
+  }
+  if (phone.length > 24 || (phone && !PHONE_REGEX.test(phone))) {
+    return { ok: false, error: 'Please provide a valid phone number.' };
+  }
+  if (message.length > 3000) {
+    return { ok: false, error: 'Message must be 3000 characters or fewer.' };
+  }
+
+  const email = rawEmail.toLowerCase();
   if (!firstName || !email || !message) {
     return { ok: false, error: 'First name, email, and message are required.' };
   }
 
-  if (!EMAIL_REGEX.test(email)) {
+  if (!isValidEmail(email)) {
     return { ok: false, error: 'Please provide a valid email address.' };
   }
 
@@ -82,13 +140,17 @@ export interface ValidPushSubscription {
 
 /** Strictly validate Web Push subscription payloads before persistence. */
 export function validatePushSubscription(body: unknown): ValidationOutcome<ValidPushSubscription> {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+  const record = readPlainRecord(body);
+  if (!record) {
     return { ok: false, error: 'Invalid subscription.' };
   }
 
-  const record = body as Record<string, unknown>;
-  const rawEndpoint = sanitizeText(record.endpoint, 2048);
-  if (!rawEndpoint) {
+  const rawEndpoint = normalizeAndClean(
+    Object.hasOwn(record, 'endpoint') ? record.endpoint : undefined,
+    false,
+    'NFKC'
+  );
+  if (!rawEndpoint || rawEndpoint.length > 2048) {
     return { ok: false, error: 'Invalid subscription.' };
   }
 
@@ -98,20 +160,26 @@ export function validatePushSubscription(body: unknown): ValidationOutcome<Valid
   } catch {
     return { ok: false, error: 'Invalid push endpoint URL.' };
   }
-  if (parsedUrl.protocol !== 'https:') {
+  if (parsedUrl.protocol !== 'https:' || parsedUrl.username || parsedUrl.password) {
     return { ok: false, error: 'Push endpoint must use HTTPS.' };
   }
 
-  const keys = record.keys;
-  if (!keys || typeof keys !== 'object' || Array.isArray(keys)) {
+  const keys = Object.hasOwn(record, 'keys') ? readPlainRecord(record.keys) : null;
+  if (!keys) {
     return { ok: false, error: 'Missing push encryption keys.' };
   }
 
-  const keysRecord = keys as Record<string, unknown>;
-  const p256dh = sanitizeText(keysRecord.p256dh, 256);
-  const auth = sanitizeText(keysRecord.auth, 128);
+  const p256dh = normalizeAndClean(Object.hasOwn(keys, 'p256dh') ? keys.p256dh : undefined, false, 'NFKC');
+  const auth = normalizeAndClean(Object.hasOwn(keys, 'auth') ? keys.auth : undefined, false, 'NFKC');
 
-  if (!p256dh || !auth || !BASE64URL_REGEX.test(p256dh) || !BASE64URL_REGEX.test(auth)) {
+  if (
+    !p256dh ||
+    !auth ||
+    p256dh.length > 256 ||
+    auth.length > 128 ||
+    !BASE64URL_REGEX.test(p256dh) ||
+    !BASE64URL_REGEX.test(auth)
+  ) {
     return { ok: false, error: 'Invalid push encryption keys.' };
   }
 

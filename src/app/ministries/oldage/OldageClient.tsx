@@ -46,7 +46,7 @@ export default function OldAgeHomeMinistryPage() {
     <div className={styles.pageWrap}>
       <section className={`${styles.headerSection} mesh-editorial-header`}>
          <div className={styles.headerBg}>
-           <Image src="/prayer_ministry.webp" alt="Old Age Home" fill style={{ objectFit: 'cover' }} />
+           <Image src="/prayer_ministry.webp" alt="Old Age Home" fill priority fetchPriority="high" style={{ objectFit: 'cover' }} />
            <div className={styles.headerOverlay}></div>
         </div>
         <div className="container" style={{ position: 'relative', zIndex: 2 }}>

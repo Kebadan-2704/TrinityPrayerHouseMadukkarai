@@ -428,3 +428,35 @@
 @media (min-width: 1200px) {
   .ctaBtn { display: inline-flex; }
 }
+
+@keyframes navSlideIn {
+  from { transform: translate(-50%, -12px); opacity: 0.9; }
+  to   { transform: translate(-50%, 0); opacity: 1; }
+}
+.navbarEnter {
+  animation: navSlideIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes mobileFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes mobileItemSlide {
+  from { opacity: 0; transform: translate3d(-14px, 0, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.mobileMenuEnter {
+  animation: mobileFadeIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.mobileLinkWrap {
+  width: 100%;
+  animation: mobileItemSlide 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navbarEnter,
+  .mobileMenuEnter,
+  .mobileLinkWrap {
+    animation: none;
+  }
+}

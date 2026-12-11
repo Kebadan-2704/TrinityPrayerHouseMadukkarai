@@ -1,64 +1,43 @@
 'use client';
 
-import { motion, useReducedMotion, Variants } from 'framer-motion';
-import { ReactNode } from 'react';
-
-const container: Variants = {
-  hidden: {},
-  visible: {
-    transition: {
-      staggerChildren: 0.09,
-      delayChildren: 0.06,
-    },
-  },
-};
-
-const item: Variants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.58,
-      ease: [0.22, 1, 0.36, 1],
-    },
-  },
-};
+import { ReactNode, useEffect, useRef, useState } from 'react';
+import { observeOnce, prefersReducedMotion } from './revealObserver';
 
 type Props = {
   children: ReactNode;
   className?: string;
-  /** Visible portion before animating */
   amount?: number;
 };
 
 export default function StaggerIn({ children, className = '', amount = 0.08 }: Props) {
-  const reduce = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
 
-  if (reduce) {
-    return <div className={className}>{children}</div>;
-  }
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    const el = ref.current;
+    if (!el) return;
+
+    return observeOnce(el, () => setVisible(true), {
+      threshold: amount,
+      rootMargin: '180px 0px',
+    });
+  }, [amount]);
 
   return (
-    <motion.div
-      className={className}
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, amount, margin: '200px 0px' }}
-      variants={container}
+    <div
+      ref={ref}
+      className={`tph-stagger ${visible ? 'tph-stagger-visible' : ''} ${className}`.trim()}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }
 
 export function StaggerItem({ children, className = '' }: { children: ReactNode; className?: string }) {
-  const reduce = useReducedMotion();
-  if (reduce) return <div className={className}>{children}</div>;
-
   return (
-    <motion.div className={className} variants={item}>
+    <div className={`tph-stagger-item ${className}`.trim()}>
       {children}
-    </motion.div>
+    </div>
   );
 }

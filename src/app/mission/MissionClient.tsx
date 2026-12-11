@@ -1,9 +1,20 @@
 'use client';
 import Image from 'next/image';
+import { useState, useCallback, useEffect } from 'react';
 import styles from './mission.module.css';
 import ScrollReveal from '@/components/ui/ScrollReveal';
 import StaggeredText from '@/components/ui/StaggeredText';
 import { useLang } from '@/components/LangContext';
+import vmainImg from '@/assets/vmain.webp';
+import familyPicImg from '@/assets/family-pic.webp';
+
+const MISSION_CAROUSEL_PHOTOS = [
+  { src: vmainImg, objectPosition: '55% 17%', scale: 1.0 },
+  { src: '/vision-photos/vision_photo_8.jpg', objectPosition: '50% 20%', scale: 1.0 },
+  { src: '/vision-photos/vision_photo_9.jpg', objectPosition: '50% 50%', scale: 1.0 },
+  { src: '/vision-photos/vision_photo_10.jpg', objectPosition: '50% 50%', scale: 1.0 },
+  { src: '/vision-photos/vision_photo_11.jpg', objectPosition: '50% 15%', scale: 1.0 },
+];
 
 // ── LOCAL TRANSLATIONS ────────────────────────────────────────────────────────
 const localTranslations = {
@@ -57,6 +68,15 @@ const localTranslations = {
 export default function Mission() {
   const { t, lang } = useLang();
   const content = localTranslations[lang] || localTranslations.en;
+  const [current, setCurrent] = useState(0);
+
+  const next = useCallback(() => setCurrent((c) => (c + 1) % MISSION_CAROUSEL_PHOTOS.length), []);
+  const prev = useCallback(() => setCurrent((c) => (c - 1 + MISSION_CAROUSEL_PHOTOS.length) % MISSION_CAROUSEL_PHOTOS.length), []);
+
+  useEffect(() => {
+    const timer = setInterval(next, 5000);
+    return () => clearInterval(timer);
+  }, [next]);
 
   return (
     <div className="pageWrap">
@@ -114,9 +134,74 @@ export default function Mission() {
               <StaggeredText text={content.p9} />
             </ScrollReveal>
           </div>
-          <ScrollReveal delay={320} variant="fadeLeft" className={styles.sideContent}>
+          <ScrollReveal delay={180} variant="fadeLeft" className={styles.sideContent}>
             <div className={styles.pastorCard}>
-              <div className={styles.pastorImageWrap}><Image src="/vmain.jpeg" alt="Pastor Vasanth Sathyanathan" fill style={{ objectFit: 'cover', objectPosition: '55% 17%' }} /></div>
+              <div className={styles.pastorImageWrap} style={{ position: 'relative' }}>
+                {MISSION_CAROUSEL_PHOTOS.map((photo, i) => {
+                  const N = MISSION_CAROUSEL_PHOTOS.length;
+                  const diff = Math.abs(i - current);
+                  const isNear = diff <= 1 || diff >= N - 1;
+                  if (!isNear) return null;
+                  const key = typeof photo.src === 'string' ? photo.src : photo.src.src;
+                  const hasBlur = typeof photo.src !== 'string' && Boolean(photo.src.blurDataURL);
+                  return (
+                    <div
+                      key={key}
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        opacity: i === current ? 1 : 0,
+                        pointerEvents: i === current ? 'auto' : 'none',
+                        transform: `scale(${photo.scale})`,
+                      }}
+                    >
+                      <Image
+                        src={photo.src}
+                        alt={`Photo ${i + 1}`}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 400px"
+                        style={{ objectFit: 'cover', objectPosition: photo.objectPosition }}
+                        placeholder={hasBlur ? 'blur' : 'empty'}
+                        priority={i === 0}
+                        loading={i === 0 ? 'eager' : 'lazy'}
+                        decoding="async"
+                      />
+                    </div>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  onClick={prev}
+                  aria-label="Previous photo"
+                  style={{
+                    position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)',
+                    zIndex: 10, background: 'rgba(0,0,0,0.2)',
+                    border: 'none', padding: '12px 8px', borderRadius: '4px',
+                    cursor: 'pointer', lineHeight: 0,
+                  }}
+                >
+                  <svg width="14" height="24" viewBox="0 0 14 24" fill="none">
+                    <polyline points="11,2 3,12 11,22" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={next}
+                  aria-label="Next photo"
+                  style={{
+                    position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
+                    zIndex: 10, background: 'rgba(0,0,0,0.2)',
+                    border: 'none', padding: '12px 8px', borderRadius: '4px',
+                    cursor: 'pointer', lineHeight: 0,
+                  }}
+                >
+                  <svg width="14" height="24" viewBox="0 0 14 24" fill="none">
+                    <polyline points="3,2 11,12 3,22" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+              </div>
               <div className={styles.pastorInfo}>
                 <div className={styles.secLabel}>{t.seniorPastor}</div>
                 <h3>{content.pastorName}</h3>
@@ -128,7 +213,7 @@ export default function Mission() {
             </div>
             <div className={styles.pastorCard} style={{ marginTop: '2rem' }}>
               <div className={styles.pastorImageWrap} style={{ paddingBottom: '70%' }}>
-                <Image src="/Family Pic.jpeg" alt={content.familyLabel} fill style={{ objectFit: 'cover', objectPosition: 'center' }} />
+                <Image src={familyPicImg} alt={content.familyLabel} fill placeholder="blur" style={{ objectFit: 'cover', objectPosition: 'center' }} />
               </div>
               <div className={styles.pastorInfo}>
                 <div className={styles.secLabel}>{content.familyLabel}</div>

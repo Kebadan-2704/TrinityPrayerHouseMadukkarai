@@ -16,3 +16,17 @@ REVOKE ALL ON public.prayer_requests        FROM public, anon, authenticated;
 REVOKE ALL ON public.newsletter_subscribers FROM public, anon, authenticated;
 REVOKE ALL ON public.security_events        FROM public, anon, authenticated;
 REVOKE ALL ON public.rate_limits            FROM public, anon, authenticated;
+
+-- Enforce security_invoker = true and zero-anon grants on any public views
+-- (Prevents Postgres default SECURITY DEFINER views from bypassing RLS)
+DO $$
+DECLARE
+  v record;
+BEGIN
+  FOR v IN
+    SELECT viewname FROM pg_views WHERE schemaname = 'public'
+  LOOP
+    EXECUTE format('ALTER VIEW public.%I SET (security_invoker = true)', v.viewname);
+    EXECUTE format('REVOKE ALL ON public.%I FROM public, anon, authenticated', v.viewname);
+  END LOOP;
+END $$;

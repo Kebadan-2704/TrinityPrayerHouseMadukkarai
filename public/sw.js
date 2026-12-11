@@ -1,13 +1,18 @@
-const CACHE_NAME = 'tph-shell-v4';
+const CACHE_NAME = 'tph-shell-v5';
 const ASSETS_TO_CACHE = [
-  '/',
   '/manifest.json',
   '/tph-logo.png',
-  '/prayer.webp',
-  '/youth.webp',
   '/tph-icon-192.png',
   '/tph-icon-512.png',
 ];
+
+function sanitizeInternalPath(rawUrl) {
+  if (typeof rawUrl !== 'string') return '/online-meet';
+  if (!rawUrl.startsWith('/') || rawUrl.startsWith('//') || rawUrl.startsWith('/\\')) {
+    return '/online-meet';
+  }
+  return rawUrl;
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -18,16 +23,19 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) =>
-      Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
-            return caches.delete(cacheName);
-          }
-          return undefined;
-        })
-      )
-    )
+    Promise.all([
+      self.registration.navigationPreload ? self.registration.navigationPreload.enable() : Promise.resolve(),
+      caches.keys().then((cacheNames) =>
+        Promise.all(
+          cacheNames.map((cacheName) => {
+            if (cacheName !== CACHE_NAME) {
+              return caches.delete(cacheName);
+            }
+            return undefined;
+          })
+        )
+      ),
+    ])
   );
   self.clients.claim();
 });
@@ -40,7 +48,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
 
-  // Cache-first for immutable Next.js static chunks and cached icons
+  // Cache-first for immutable Next.js static chunks and app icons
   if (url.pathname.startsWith('/_next/static/') || ASSETS_TO_CACHE.includes(url.pathname)) {
     event.respondWith(
       caches.match(request).then((cached) => {
@@ -57,18 +65,22 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first with offline shell fallback for navigation requests
+  // Network-first with navigation preload & offline fallback for HTML navigation requests
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
-        .then((res) => {
+      (async () => {
+        try {
+          const preload = await event.preloadResponse;
+          const res = preload || (await fetch(request));
           if (res.ok && res.type === 'basic') {
             const copy = res.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           }
           return res;
-        })
-        .catch(async () => (await caches.match(request)) || (await caches.match('/')))
+        } catch {
+          return (await caches.match(request)) || Response.error();
+        }
+      })()
     );
   }
 });
@@ -81,8 +93,7 @@ self.addEventListener('push', (event) => {
         data = event.data ? await event.data.json() : {};
       } catch { /* ignore malformed push payload */ }
 
-      const targetUrl =
-        typeof data.url === 'string' && data.url.startsWith('/') ? data.url : '/online-meet';
+      const targetUrl = sanitizeInternalPath(data.url);
 
       try {
         await self.registration.showNotification(
@@ -103,8 +114,7 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const rawUrl = event.notification?.data?.url;
-  const targetUrl = typeof rawUrl === 'string' && rawUrl.startsWith('/') ? rawUrl : '/online-meet';
+  const targetUrl = sanitizeInternalPath(event.notification?.data?.url);
 
   event.waitUntil(
     (async () => {

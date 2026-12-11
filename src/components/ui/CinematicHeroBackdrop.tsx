@@ -1,25 +1,37 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
-import Image from 'next/image';
-import { useReducedMotion } from 'framer-motion';
+import Image, { type StaticImageData } from 'next/image';
 import styles from './CinematicHeroBackdrop.module.css';
+import { prefersReducedMotion } from './revealObserver';
 
 type Props = {
-  /** Called when the background video starts or stops playing. Kept for backwards compatibility if needed. */
+  /** Called when the background video starts or stops playing. Kept for backwards compatibility. */
   onVideoActive?: (active: boolean) => void;
-  /** Custom images to rotate. */
-  images?: string[];
+  /** Custom images to rotate (supports static imports with automatic blurDataURL). */
+  images?: Array<string | StaticImageData>;
 };
 
+const DEFAULT_SLIDES = ['/hero-bg.jpg', '/slide-2.webp', '/slide-3.webp', '/slide-4.jpg', '/slide-5.webp'];
+
 export default function CinematicHeroBackdrop({ onVideoActive, images }: Props) {
-  const reduceMotion = useReducedMotion();
   const [currentIndex, setCurrentIndex] = useState(0);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const [isVisible, setIsVisible] = useState(false);
+  const [isVisible, setIsVisible] = useState(true);
 
-  // IntersectionObserver — only activate when visible
+  const slides = useMemo(
+    () => (images && images.length > 0 ? images : DEFAULT_SLIDES),
+    [images]
+  );
+
+  const hasMultipleSlides = slides.length > 1;
+
   useEffect(() => {
+    onVideoActive?.(false);
+  }, [onVideoActive]);
+
+  useEffect(() => {
+    if (!hasMultipleSlides) return;
     const el = wrapRef.current;
     if (!el) return;
     const observer = new IntersectionObserver(
@@ -28,60 +40,44 @@ export default function CinematicHeroBackdrop({ onVideoActive, images }: Props) 
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
-
-  const slides = useMemo(() => {
-    return (images || ['/hero-bg.jpg', '/slide-2.webp', '/slide-3.webp', '/slide-4.jpg', '/slide-5.webp']).map(img => ({ type: 'image' as const, src: img }));
-  }, [images]);
-
-  const IMAGE_DURATION = 5000;
-
-  const notify = useCallback(
-    (active: boolean) => {
-      onVideoActive?.(active);
-    },
-    [onVideoActive]
-  );
+  }, [hasMultipleSlides]);
 
   const nextSlide = useCallback(() => {
     setCurrentIndex((prev) => (prev + 1) % slides.length);
   }, [slides.length]);
 
   useEffect(() => {
-    if (!isVisible) return; // Don't auto-advance when off-screen
-
-    // No more video, always report false to onVideoActive
-    notify(false);
-    
-    const timer = setTimeout(nextSlide, IMAGE_DURATION);
+    if (!hasMultipleSlides || !isVisible || prefersReducedMotion()) return;
+    const timer = setTimeout(nextSlide, 5000);
     return () => clearTimeout(timer);
-  }, [currentIndex, notify, nextSlide, isVisible]);
+  }, [currentIndex, hasMultipleSlides, isVisible, nextSlide]);
 
   return (
     <div className={styles.wrap} ref={wrapRef}>
       <div className={styles.mesh} aria-hidden />
       <div className={styles.aurora} aria-hidden />
 
-      {slides.map((slide, index) => {
+      {slides.map((src, index) => {
         const isActive = index === currentIndex;
-
-        // The first image slide is the LCP element — give it maximum priority
         const isFirstImageSlide = index === 0;
+        const key = typeof src === 'string' ? src : src.src;
+        const hasStaticBlur = typeof src !== 'string' && Boolean(src.blurDataURL);
 
         return (
-          <div 
-            key={slide.src}
+          <div
+            key={key}
             className={`${styles.mediaLayer} ${isActive ? styles.mediaVisible : ''}`}
-            style={{ transition: reduceMotion ? 'none' : 'opacity 1.4s ease' }}
           >
             <Image
-              src={slide.src}
+              src={src}
               alt=""
               fill
               style={{ objectFit: 'cover' }}
               sizes="100vw"
               priority={isFirstImageSlide}
               fetchPriority={isFirstImageSlide ? 'high' : 'low'}
+              placeholder={hasStaticBlur ? 'blur' : 'empty'}
+              decoding={isFirstImageSlide ? 'sync' : 'async'}
               aria-hidden
             />
           </div>
@@ -92,4 +88,3 @@ export default function CinematicHeroBackdrop({ onVideoActive, images }: Props) 
     </div>
   );
 }
-

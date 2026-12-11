@@ -1,6 +1,7 @@
 import { after, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 import { verifySameOrigin } from '@/lib/server/origin';
+import { readBoundedJson } from '@/lib/server/request';
 import { checkMemoryRateLimit, checkRateLimit, getClientIpHash } from '@/lib/server/rateLimit';
 import { validatePushSubscription } from '@/lib/server/validation';
 import { logSecurityEvent } from '@/lib/server/audit';
@@ -32,14 +33,12 @@ export async function POST(request: Request) {
     );
   }
 
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'Invalid JSON payload.' }, { status: 400 });
+  const bodyOutcome = await readBoundedJson(request, 8 * 1024);
+  if (!bodyOutcome.ok) {
+    return NextResponse.json({ error: bodyOutcome.error }, { status: bodyOutcome.status });
   }
 
-  const parsed = validatePushSubscription(rawBody);
+  const parsed = validatePushSubscription(bodyOutcome.data);
   if (!parsed.ok) {
     return NextResponse.json({ error: parsed.error }, { status: 400 });
   }

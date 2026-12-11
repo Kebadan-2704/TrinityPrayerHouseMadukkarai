@@ -2,7 +2,6 @@
 
 import { useEffect, useCallback, useRef } from 'react';
 import Image from 'next/image';
-import { motion, AnimatePresence } from 'framer-motion';
 import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import styles from './Lightbox.module.css';
 
@@ -31,7 +30,6 @@ export default function Lightbox({
   const touchStartX = useRef(0);
   const touchEndX = useRef(0);
 
-  // Keyboard navigation
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -50,12 +48,10 @@ export default function Lightbox({
     };
   }, [handleKeyDown]);
 
-  // Focus trap
   useEffect(() => {
     overlayRef.current?.focus();
   }, [currentIndex]);
 
-  // Swipe handling
   const onTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.touches[0].clientX;
   };
@@ -73,91 +69,78 @@ export default function Lightbox({
   if (!current) return null;
 
   return (
-    <AnimatePresence>
-      <motion.div
-        ref={overlayRef}
-        className={styles.overlay}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.25 }}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) onClose();
-        }}
-        onTouchStart={onTouchStart}
-        onTouchEnd={onTouchEnd}
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Photo viewer: ${current.alt}`}
-        tabIndex={-1}
+    <div
+      ref={overlayRef}
+      className={`${styles.overlay} ${styles.overlayEnter}`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Photo viewer: ${current.alt}`}
+      tabIndex={-1}
+    >
+      <button
+        type="button"
+        className={styles.closeBtn}
+        onClick={onClose}
+        aria-label="Close lightbox"
       >
-        {/* Close */}
+        <X size={20} />
+      </button>
+
+      {images.length > 1 && (
         <button
-          className={styles.closeBtn}
-          onClick={onClose}
-          aria-label="Close lightbox"
+          type="button"
+          className={`${styles.navBtn} ${styles.prevBtn}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onPrev();
+          }}
+          aria-label="Previous photo"
         >
-          <X size={20} />
+          <ChevronLeft size={22} />
         </button>
+      )}
 
-        {/* Previous */}
-        {images.length > 1 && (
-          <button
-            className={`${styles.navBtn} ${styles.prevBtn}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              onPrev();
-            }}
-            aria-label="Previous photo"
-          >
-            <ChevronLeft size={22} />
-          </button>
-        )}
+      <div key={currentIndex} className={`${styles.imageWrap} ${styles.imageEnter}`}>
+        <Image
+          src={current.src}
+          alt={current.alt}
+          fill
+          sizes="90vw"
+          decoding="async"
+          priority
+        />
+      </div>
 
-        {/* Image */}
-        <motion.div
-          key={currentIndex}
-          className={styles.imageWrap}
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.2 }}
+      {images.length > 1 && (
+        <button
+          type="button"
+          className={`${styles.navBtn} ${styles.nextBtn}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onNext();
+          }}
+          aria-label="Next photo"
         >
-          <Image
-            src={current.src}
-            alt={current.alt}
-            fill
-            sizes="90vw"
-            priority
-          />
-        </motion.div>
+          <ChevronRight size={22} />
+        </button>
+      )}
 
-        {/* Next */}
-        {images.length > 1 && (
-          <button
-            className={`${styles.navBtn} ${styles.nextBtn}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              onNext();
-            }}
-            aria-label="Next photo"
-          >
-            <ChevronRight size={22} />
-          </button>
+      <div className={styles.infoBar}>
+        {current.category && (
+          <>
+            <span className={styles.category}>{current.category}</span>
+            <span className={styles.divider} />
+          </>
         )}
-
-        {/* Info bar */}
-        <div className={styles.infoBar}>
-          {current.category && (
-            <>
-              <span className={styles.category}>{current.category}</span>
-              <span className={styles.divider} />
-            </>
-          )}
-          <span className={styles.counter}>
-            {currentIndex + 1} / {images.length}
-          </span>
-        </div>
-      </motion.div>
-    </AnimatePresence>
+        <span className={styles.counter}>
+          {currentIndex + 1} / {images.length}
+        </span>
+      </div>
+    </div>
   );
 }

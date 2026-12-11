@@ -1,5 +1,9 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
+if (typeof window !== 'undefined') {
+  throw new Error('supabaseAdmin is a server-only module');
+}
+
 let supabaseAdmin: SupabaseClient | null = null;
 
 /**

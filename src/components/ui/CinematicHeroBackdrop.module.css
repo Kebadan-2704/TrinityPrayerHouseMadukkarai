@@ -81,4 +81,7 @@
   .aurora {
     animation: none;
   }
+  .mediaLayer {
+    transition: none;
+  }
 }

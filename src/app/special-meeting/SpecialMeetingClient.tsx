@@ -6,6 +6,7 @@ import ScrollReveal from '@/components/ui/ScrollReveal';
 import StaggeredText from '@/components/ui/StaggeredText';
 import Image from 'next/image';
 import { useLang } from '@/components/LangContext';
+import { serializeJsonLd } from '@/lib/jsonLd';
 
 import { type MeetingPhoto, localizedMeetingsData, localTranslations } from './meetingsData';
 
@@ -91,7 +92,7 @@ export default function SpecialMeeting() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <div className={styles.pageWrap}>
       {/* ── Hero Banner ── */}

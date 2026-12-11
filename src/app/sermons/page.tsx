@@ -6,6 +6,7 @@ import ScrollReveal from '@/components/ui/ScrollReveal';
 import StaggeredText from '@/components/ui/StaggeredText';
 import SermonsClient from './SermonsClient';
 import { getSermons } from '@/lib/sermons';
+import { serializeJsonLd } from '@/lib/jsonLd';
 
 // Re-use the same cache window as the API route.
 export const revalidate = 3600;
@@ -42,7 +43,7 @@ export default async function Sermons() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <div className={styles.pageWrap}>
         {/* Hero header */}

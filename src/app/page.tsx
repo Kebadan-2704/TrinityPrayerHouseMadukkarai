@@ -1,23 +1,21 @@
 /**
- * Home page — React Server Component.
- * No 'use client' here means Next.js renders this on the server, producing
- * static HTML that browsers can paint immediately without waiting for JS.
- * All interactive/stateful logic lives in HomeClient.tsx.
+ * Home page — React Server Component with ISR (1h).
+ * Calls `getSermons()` directly on the server so initial HTML embeds latest sermon
+ * without extra route-handler indirection or client waterfall.
  */
 import HomeClient from './HomeClient';
-import { GET as getSermons } from './api/latest-sermon/route';
+import { FALLBACK_SERMON, getSermons } from '@/lib/sermons';
+
+export const revalidate = 3600;
 
 export default async function Home() {
-  // Fetch data on the server, avoiding client-side waterfall
-  let latestSermon = null;
+  let latestSermon = FALLBACK_SERMON;
   try {
-    const res = await getSermons();
-    const data = await res.json();
-    latestSermon = data?.latest ?? data;
+    const data = await getSermons({ count: 1, liveReplayBufferHours: 4 });
+    latestSermon = data.latest ?? FALLBACK_SERMON;
   } catch (error) {
     console.error('Failed to get sermons during SSR', error);
   }
 
   return <HomeClient initialLatestSermon={latestSermon} />;
 }
-

@@ -3,6 +3,7 @@ import nodemailer from 'nodemailer';
 import { getSupabase } from '@/lib/supabase';
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 import { verifySameOrigin } from '@/lib/server/origin';
+import { readBoundedJson } from '@/lib/server/request';
 import { checkMemoryRateLimit, checkRateLimit, getClientIpHash } from '@/lib/server/rateLimit';
 import { escapeHtml, stripHeaderNewlines, validateContactInput } from '@/lib/server/validation';
 import { logSecurityEvent } from '@/lib/server/audit';
@@ -35,14 +36,12 @@ export async function POST(request: Request) {
     );
   }
 
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'Invalid JSON payload.' }, { status: 400 });
+  const bodyOutcome = await readBoundedJson(request, 16 * 1024);
+  if (!bodyOutcome.ok) {
+    return NextResponse.json({ error: bodyOutcome.error }, { status: bodyOutcome.status });
   }
 
-  const parsed = validateContactInput(rawBody);
+  const parsed = validateContactInput(bodyOutcome.data);
   if (!parsed.ok) {
     return NextResponse.json({ error: parsed.error }, { status: 400 });
   }
@@ -54,11 +53,16 @@ export async function POST(request: Request) {
 
   const { firstName, lastName, email, phone, message } = parsed.data;
 
-  // Prefer service_role client; fall back to anon client only if SUPABASE_SERVICE_ROLE_KEY is not configured yet
+  // Enforce zero-anon RLS in production; allow dev-only anon fallback when service key is unset locally
   const supabaseAdmin = getSupabaseAdmin();
-  const dbClient = supabaseAdmin ?? getSupabase();
-  if (!supabaseAdmin && dbClient) {
-    console.warn('Contact API falling back to anon client — configure SUPABASE_SERVICE_ROLE_KEY to enable zero-anon RLS');
+  const dbClient =
+    supabaseAdmin ?? (process.env.NODE_ENV !== 'production' ? getSupabase() : null);
+  if (!supabaseAdmin) {
+    console.warn(
+      process.env.NODE_ENV === 'production'
+        ? 'Contact DB persistence skipped: SUPABASE_SERVICE_ROLE_KEY is required in production'
+        : 'Contact API falling back to anon client in dev — configure SUPABASE_SERVICE_ROLE_KEY to test zero-anon RLS'
+    );
   }
 
   if (dbClient) {

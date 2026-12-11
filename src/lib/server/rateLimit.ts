@@ -15,27 +15,54 @@ export interface RateLimitResult {
 const MEMORY_LIMIT_MAX_KEYS = 2000;
 const memoryBuckets = new Map<string, MemoryBucket>();
 
+// Unpredictable per-process fallback secret if no env secret is configured locally
+const EPHEMERAL_PROCESS_SALT = crypto.randomBytes(32).toString('hex');
+
 function getHmacSecret(): string {
   return (
     process.env.RATE_LIMIT_SECRET ||
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
     process.env.CRON_SECRET ||
-    'tph-ephemeral-local-salt'
+    EPHEMERAL_PROCESS_SALT
   );
 }
 
-/** Hash raw client IP using HMAC-SHA256; prioritizes trusted proxy headers. */
-export function getClientIpHash(request: Request): string {
+/**
+ * Extract trusted client IP without honoring spoofable leftmost `X-Forwarded-For` values.
+ * On Vercel, `x-vercel-forwarded-for` is edge-injected and tamper-resistant.
+ * Outside Vercel, only trust `x-real-ip` or rightmost proxy hop when `TRUST_PROXY_HEADERS=1`.
+ */
+function extractTrustedClientIdentifier(request: Request): string {
   const vercelFwd = request.headers.get('x-vercel-forwarded-for');
-  const realIp = request.headers.get('x-real-ip');
-  const forwardedFor = request.headers.get('x-forwarded-for');
+  if (vercelFwd) {
+    const first = vercelFwd.split(',')[0]?.trim();
+    if (first) return `ip:${first}`;
+  }
 
-  const rawIp =
-    (vercelFwd || realIp || forwardedFor || 'unknown').split(',')[0]?.trim() || 'unknown';
+  if (process.env.VERCEL !== '1' && process.env.TRUST_PROXY_HEADERS === '1') {
+    const realIp = request.headers.get('x-real-ip')?.trim();
+    if (realIp) return `ip:${realIp}`;
 
+    const forwardedFor = request.headers.get('x-forwarded-for');
+    if (forwardedFor) {
+      const hops = forwardedFor.split(',').map((s) => s.trim()).filter(Boolean);
+      const lastHop = hops[hops.length - 1];
+      if (lastHop) return `ip:${lastHop}`;
+    }
+  }
+
+  // Fallback fingerprint avoids collapsing all non-proxy requests into a single shared bucket
+  const ua = request.headers.get('user-agent')?.slice(0, 128) || 'no-ua';
+  const lang = request.headers.get('accept-language')?.slice(0, 32) || 'no-lang';
+  return `fp:${ua}|${lang}`;
+}
+
+/** Hash client identity using HMAC-SHA256 for privacy-preserving rate limiting & audit logs. */
+export function getClientIpHash(request: Request): string {
+  const identifier = extractTrustedClientIdentifier(request);
   return crypto
     .createHmac('sha256', getHmacSecret())
-    .update(`ip:${rawIp}`)
+    .update(identifier)
     .digest('hex')
     .slice(0, 32);
 }

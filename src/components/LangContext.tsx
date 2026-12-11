@@ -319,21 +319,53 @@ interface LangContextType {
   t: Translations;
   showPicker: boolean;
   setShowPicker: (show: boolean) => void;
+  showQuickPrompt: boolean;
+  dismissQuickPrompt: () => void;
+}
+
+const LANG_STORAGE_KEY = 'tph-lang';
+
+function isSupportedLang(value: string | null): value is Language {
+  return value === 'en' || value === 'ta' || value === 'hi';
 }
 
 const LangContext = createContext<LangContextType>({
   lang: 'en',
-  setLang: () => { },
+  setLang: () => {},
   t: translations.en,
   showPicker: false,
-  setShowPicker: () => { },
+  setShowPicker: () => {},
+  showQuickPrompt: false,
+  dismissQuickPrompt: () => {},
 });
 
 export const useLang = () => useContext(LangContext);
 
 export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Language>('en');
-  const [showPicker, setShowPicker] = useState(true);
+  const [showPicker, setShowPicker] = useState(false);
+  const [showQuickPrompt, setShowQuickPrompt] = useState(false);
+
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(() => {
+      try {
+        const urlLang = new URLSearchParams(window.location.search).get('lang');
+        if (isSupportedLang(urlLang)) {
+          setLangState(urlLang);
+          localStorage.setItem(LANG_STORAGE_KEY, urlLang);
+          return;
+        }
+        const saved = localStorage.getItem(LANG_STORAGE_KEY);
+        if (isSupportedLang(saved)) {
+          setLangState(saved);
+        } else {
+          // Non-blocking compact language pill on first visit preserves instant LCP & hero CTA interaction
+          setShowQuickPrompt(true);
+        }
+      } catch { /* ignore storage errors */ }
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = lang === 'ta' ? 'ta' : lang === 'hi' ? 'hi' : 'en';
@@ -342,10 +374,31 @@ export function LangProvider({ children }: { children: ReactNode }) {
   const setLang = (l: Language) => {
     setLangState(l);
     setShowPicker(false);
+    setShowQuickPrompt(false);
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, l);
+    } catch { /* ignore storage errors */ }
+  };
+
+  const dismissQuickPrompt = () => {
+    setShowQuickPrompt(false);
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, lang);
+    } catch { /* ignore storage errors */ }
   };
 
   return (
-    <LangContext.Provider value={{ lang, setLang, t: translations[lang], showPicker, setShowPicker }}>
+    <LangContext.Provider
+      value={{
+        lang,
+        setLang,
+        t: translations[lang],
+        showPicker,
+        setShowPicker,
+        showQuickPrompt,
+        dismissQuickPrompt,
+      }}
+    >
       {children}
     </LangContext.Provider>
   );

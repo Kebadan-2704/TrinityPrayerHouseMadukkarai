@@ -151,3 +151,104 @@
     padding: 0.85rem 1rem;
   }
 }
+
+.modalClose {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: color 0.2s ease, background 0.2s ease;
+}
+.modalClose:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.quickPrompt {
+  position: fixed;
+  bottom: 1.35rem;
+  left: 1.35rem;
+  z-index: 3200;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 100px;
+  background: rgba(16, 16, 32, 0.9);
+  border: 1px solid rgba(212, 185, 120, 0.28);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  animation: modalSlideUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.quickPromptLabel {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  padding-left: 0.35rem;
+}
+
+.quickPromptPills {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.quickPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 100px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.06);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.quickPill:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+.quickPillActive {
+  background: rgba(212, 185, 120, 0.22);
+  color: var(--accent-bright);
+  border: 1px solid rgba(212, 185, 120, 0.45);
+}
+
+.quickDismiss {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.55);
+}
+.quickDismiss:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+@media (max-width: 640px) {
+  .quickPrompt {
+    left: 0.75rem;
+    bottom: 0.85rem;
+    max-width: calc(100vw - 5.5rem);
+    overflow-x: auto;
+  }
+  .quickPromptLabel {
+    display: none;
+  }
+}

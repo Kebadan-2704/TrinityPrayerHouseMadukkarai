@@ -1,27 +1,27 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import styles from './page.module.css';
 import dynamic from 'next/dynamic';
+import styles from './page.module.css';
 import CinematicHeroBackdrop from '@/components/ui/CinematicHeroBackdrop';
 import MagneticEffect from '@/components/ui/MagneticEffect';
 import StaggeredText from '@/components/ui/StaggeredText';
+import ScrollReveal from '@/components/ui/ScrollReveal';
+import Parallax from '@/components/ui/Parallax';
 import { Sun, Heart, BookOpen, Sparkles, Video } from 'lucide-react';
 import { useLang } from '@/components/LangContext';
 import Counter from '@/components/ui/Counter';
 import GradientText from '@/components/ui/GradientText';
-
-// Below-fold heavy interactive components — dynamically import them to reduce initial JS
-const ScrollReveal = dynamic(() => import('@/components/ui/ScrollReveal'), { ssr: true });
-const Parallax = dynamic(() => import('@/components/ui/Parallax'), { ssr: true });
+import type { Sermon } from '@/lib/sermons';
+import heroChurchImg from '@/assets/hero-church.webp';
+import foundersImg from '@/assets/sathya-founders.webp';
+import vmainImg from '@/assets/vmain.webp';
+import familyPicImg from '@/assets/family-pic.webp';
 
 const YouTubeEmbed = dynamic(() => import('@/components/ui/YouTubeEmbed'), { ssr: true });
 
-const heroImages = [
-  '/hero-church.png',
-];
+const heroImages = [heroChurchImg];
 
 const localTranslations = {
   en: {
@@ -101,29 +101,20 @@ const localTranslations = {
     familyTitleI: 'विश्वास और उद्देश्य में',
     familyP1: "हमारा परिवार अटूट भक्ति और प्रेम के साथ प्रभु और हमारे समुदाय की सेवा करने के लिए समर्पित है।",
     familyP2: "हम सब मिलकर, जो कुछ भी करते हैं उसमें मसीह की शिक्षाओं को प्रतिबिंबित करने का प्रयास करते हैं, और सभी को हमारी आध्यात्मिक यात्रा में शामिल होने के लिए स्वागत करते हैं।",
-  }
+  },
 };
 
-export default function HomeClient({ initialLatestSermon }: { initialLatestSermon?: any }) {
+export default function HomeClient({ initialLatestSermon }: { initialLatestSermon?: Sermon | null }) {
   const { t, lang } = useLang();
   const content = localTranslations[lang as keyof typeof localTranslations] || localTranslations.en;
-  
-  // Use SSR data directly, eliminating the client-side data waterfall
-  const [latestSermon] = useState<any>(initialLatestSermon || null);
-
-  const [foundersHovered, setFoundersHovered] = useState(false);
-  const [missionHovered, setMissionHovered] = useState(false);
-  const [familyHovered, setFamilyHovered] = useState(false);
+  const latestSermon = initialLatestSermon ?? null;
 
   return (
     <>
-      {/* ===== HERO with Particles ===== */}
+      {/* ===== HERO ===== */}
       <section className={styles.hero}>
         <div className={styles.heroBg}>
-          <CinematicHeroBackdrop
-            images={heroImages}
-          />
-
+          <CinematicHeroBackdrop images={heroImages} />
           <div className={styles.heroOverlay} />
         </div>
         <div className={styles.heroContent}>
@@ -131,14 +122,18 @@ export default function HomeClient({ initialLatestSermon }: { initialLatestSermo
             <div className={styles.heroTextWrap}>
               <h2 className={`${styles.heroEyebrow} ${styles.animSlideRight}`}>{t.eyebrow}</h2>
               <h1 className={`${styles.heroHeadline} ${styles.animFadeUp}`}>
-                {t.heroTitle1}<br /><i><GradientText colors={['#d4b978', '#f5e6b8', '#c9a84c', '#f5e6b8', '#d4b978']} animationSpeed={5}>{t.heroTitle2}</GradientText></i> {t.heroTitle3} <i><GradientText colors={['#d4b978', '#f5e6b8', '#c9a84c', '#f5e6b8', '#d4b978']} animationSpeed={5}>{t.heroTitle4}</GradientText></i>
+                {t.heroTitle1}<br />
+                <i><GradientText colors={['#d4b978', '#f5e6b8', '#c9a84c', '#f5e6b8', '#d4b978']} animationSpeed={5}>{t.heroTitle2}</GradientText></i>{' '}
+                {t.heroTitle3}{' '}
+                <i><GradientText colors={['#d4b978', '#f5e6b8', '#c9a84c', '#f5e6b8', '#d4b978']} animationSpeed={5}>{t.heroTitle4}</GradientText></i>
               </h1>
               <p className={`${styles.heroSubtext} ${styles.animFadeUpDelay}`}>{t.heroSub}</p>
               <div className={`${styles.heroCtas} ${styles.animFadeUpDelay2}`}>
                 <MagneticEffect>
                   <Link
                     href="https://www.google.com/maps/dir/?api=1&destination=Trinity+Prayer+House+Madukkarai+Coimbatore"
-                    target="_blank" rel="noopener noreferrer"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className={`btn-primary ${styles.heroBtn}`}
                   >
                     <span className={styles.btnPulse}></span>
@@ -169,51 +164,23 @@ export default function HomeClient({ initialLatestSermon }: { initialLatestSermo
       </section>
 
       {/* ===== WELCOME with Single Image ===== */}
-      <section className={`section-padding ${styles.welcomeSection}`}>
+      <section className={`section-padding cv-auto ${styles.welcomeSection}`}>
         <div className={`container ${styles.welcomeGrid}`}>
           <ScrollReveal delay={100} className={styles.welcomeImageWrap}>
             <Parallax speed={0.15}>
-              {(() => {
-                const objectPositionX = '50%';
-                const objectPositionY = '20%';
-                const imageScale = 1.0;
-                const hoverScale = 1.06;
-                return (
-                  <div
-                    onMouseEnter={() => setFoundersHovered(true)}
-                    onMouseLeave={() => setFoundersHovered(false)}
-                    style={{
-                      position: 'relative',
-                      paddingBottom: '80%',
-                      borderRadius: 'var(--radius-lg)',
-                      overflow: 'hidden',
-                      cursor: 'pointer',
-                      transition: 'box-shadow 0.4s ease, transform 0.4s ease',
-                      boxShadow: foundersHovered
-                        ? '0 24px 60px rgba(16, 0, 59, 1)'
-                        : 'var(--shadow-lg)',
-                      transform: foundersHovered ? 'translateY(-4px)' : 'translateY(0)',
-                    }}
-                  >
-                    <Image
-                      src="/sathya-founders.png"
-                      alt="Our Founders"
-                      fill
-                      sizes="(max-width: 768px) 100vw, 50vw"
-                      style={{
-                        objectFit: 'cover',
-                        objectPosition: `${objectPositionX} ${objectPositionY}`,
-                        transform: `scale(${foundersHovered ? hoverScale : imageScale})`,
-                        transformOrigin: `${objectPositionX} ${objectPositionY}`,
-                        transition: 'transform 0.5s ease',
-                      }}
-                    />
-                  </div>
-                );
-              })()}
+              <div className={styles.welcomeHoverCard}>
+                <Image
+                  src={foundersImg}
+                  alt="Our Founders"
+                  fill
+                  placeholder="blur"
+                  sizes="(max-width: 768px) 100vw, 50vw"
+                  style={{ objectFit: 'cover', objectPosition: '50% 20%' }}
+                />
+              </div>
             </Parallax>
           </ScrollReveal>
-          <ScrollReveal delay={300} className={styles.welcomeText}>
+          <ScrollReveal delay={220} className={styles.welcomeText}>
             <div className={styles.secLabel}>{t.ourStory}</div>
             <h2><StaggeredText text={t.welcomeH2a} el="span" /><br /><StaggeredText text={t.welcomeH2b} el="span" /></h2>
             <StaggeredText text={t.welcomeP1} el="p" className={styles.leadText} />
@@ -227,127 +194,57 @@ export default function HomeClient({ initialLatestSermon }: { initialLatestSermo
       </section>
 
       {/* ===== MISSION Section ===== */}
-      <section className={`section-padding ${styles.welcomeSection}`} style={{ paddingTop: 0 }}>
+      <section className={`section-padding cv-auto ${styles.welcomeSection}`} style={{ paddingTop: 0 }}>
         <div className={`container ${styles.welcomeGrid}`}>
           <ScrollReveal delay={100} className={styles.welcomeText}>
             <div className={styles.secLabel}>{content.ourLegacy}</div>
             <h2><StaggeredText text={content.legacyTitle} el="span" /><br /><i><StaggeredText text={content.legacyTitleI} el="span" /></i></h2>
-            <StaggeredText 
-              text={content.legacyP1} 
-              el="p" 
-              className={styles.leadText} 
-            />
-            <StaggeredText 
-              text={content.legacyP2} 
-              el="p" 
-            />
+            <StaggeredText text={content.legacyP1} el="p" className={styles.leadText} />
+            <StaggeredText text={content.legacyP2} el="p" />
             <Link href="/mission" className={styles.editorialLink}>
               {content.discoverOurMission}
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
             </Link>
           </ScrollReveal>
-          <ScrollReveal delay={300} className={styles.welcomeImageWrap}>
+          <ScrollReveal delay={220} className={styles.welcomeImageWrap}>
             <Parallax speed={0.15}>
-              {(() => {
-                const objectPositionX = '50%';
-                const objectPositionY = '20%';
-                const imageScale = 1.0;
-                const hoverScale = 1.06;
-                return (
-                  <div
-                    onMouseEnter={() => setMissionHovered(true)}
-                    onMouseLeave={() => setMissionHovered(false)}
-                    style={{
-                      position: 'relative',
-                      paddingBottom: '80%',
-                      borderRadius: 'var(--radius-lg)',
-                      overflow: 'hidden',
-                      cursor: 'pointer',
-                      transition: 'box-shadow 0.4s ease, transform 0.4s ease',
-                      boxShadow: missionHovered
-                        ? '0 24px 60px rgba(16, 0, 59, 1)'
-                        : 'var(--shadow-lg)',
-                      transform: missionHovered ? 'translateY(-4px)' : 'translateY(0)',
-                    }}
-                  >
-                    <Image
-                      src="/vmain.jpeg"
-                      alt="Our Mission"
-                      fill
-                      sizes="(max-width: 768px) 100vw, 50vw"
-                      style={{
-                        objectFit: 'cover',
-                        objectPosition: `${objectPositionX} ${objectPositionY}`,
-                        transform: `scale(${missionHovered ? hoverScale : imageScale})`,
-                        transformOrigin: `${objectPositionX} ${objectPositionY}`,
-                        transition: 'transform 0.5s ease',
-                      }}
-                    />
-                  </div>
-                );
-              })()}
+              <div className={styles.welcomeHoverCard}>
+                <Image
+                  src={vmainImg}
+                  alt="Our Mission"
+                  fill
+                  placeholder="blur"
+                  sizes="(max-width: 768px) 100vw, 50vw"
+                  style={{ objectFit: 'cover', objectPosition: '50% 20%' }}
+                />
+              </div>
             </Parallax>
           </ScrollReveal>
         </div>
       </section>
 
       {/* ===== FAMILY Section ===== */}
-      <section className={`section-padding ${styles.welcomeSection}`} style={{ paddingTop: 0 }}>
+      <section className={`section-padding cv-auto ${styles.welcomeSection}`} style={{ paddingTop: 0 }}>
         <div className={`container ${styles.welcomeGrid}`}>
           <ScrollReveal delay={100} className={styles.welcomeImageWrap}>
             <Parallax speed={0.15}>
-              {(() => {
-                const objectPositionX = '50%';
-                const objectPositionY = '20%';
-                const imageScale = 1.0;
-                const hoverScale = 1.06;
-                return (
-                  <div
-                    onMouseEnter={() => setFamilyHovered(true)}
-                    onMouseLeave={() => setFamilyHovered(false)}
-                    style={{
-                      position: 'relative',
-                      paddingBottom: '80%',
-                      borderRadius: 'var(--radius-lg)',
-                      overflow: 'hidden',
-                      cursor: 'pointer',
-                      transition: 'box-shadow 0.4s ease, transform 0.4s ease',
-                      boxShadow: familyHovered
-                        ? '0 24px 60px rgba(16, 0, 59, 1)'
-                        : 'var(--shadow-lg)',
-                      transform: familyHovered ? 'translateY(-4px)' : 'translateY(0)',
-                    }}
-                  >
-                    <Image
-                      src="/Family Pic.jpeg"
-                      alt="Our Family"
-                      fill
-                      sizes="(max-width: 768px) 100vw, 50vw"
-                      style={{
-                        objectFit: 'cover',
-                        objectPosition: `${objectPositionX} ${objectPositionY}`,
-                        transform: `scale(${familyHovered ? hoverScale : imageScale})`,
-                        transformOrigin: `${objectPositionX} ${objectPositionY}`,
-                        transition: 'transform 0.5s ease',
-                      }}
-                    />
-                  </div>
-                );
-              })()}
+              <div className={styles.welcomeHoverCard}>
+                <Image
+                  src={familyPicImg}
+                  alt="Our Family"
+                  fill
+                  placeholder="blur"
+                  sizes="(max-width: 768px) 100vw, 50vw"
+                  style={{ objectFit: 'cover', objectPosition: '50% 20%' }}
+                />
+              </div>
             </Parallax>
           </ScrollReveal>
-          <ScrollReveal delay={300} className={styles.welcomeText}>
+          <ScrollReveal delay={220} className={styles.welcomeText}>
             <div className={styles.secLabel}>{content.ourFamily}</div>
             <h2><StaggeredText text={content.familyTitle} el="span" /><br /><i><StaggeredText text={content.familyTitleI} el="span" /></i></h2>
-            <StaggeredText 
-              text={content.familyP1} 
-              el="p" 
-              className={styles.leadText} 
-            />
-            <StaggeredText 
-              text={content.familyP2} 
-              el="p" 
-            />
+            <StaggeredText text={content.familyP1} el="p" className={styles.leadText} />
+            <StaggeredText text={content.familyP2} el="p" />
             <Link href="/mission" className={styles.editorialLink}>
               {content.discoverOurMission}
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
@@ -356,10 +253,10 @@ export default function HomeClient({ initialLatestSermon }: { initialLatestSermo
         </div>
       </section>
 
-      {/* ===== PRAYER BAND with Parallax ===== */}
-      <section className={styles.prayerBand}>
+      {/* ===== PRAYER BAND ===== */}
+      <section className={`cv-auto ${styles.prayerBand}`}>
         <div className={styles.prayerBgWrap}>
-          <Image src="/prayer.webp" alt="" fill style={{ objectFit: 'cover' }} sizes="100vw" loading="lazy" />
+          <Image src="/prayer.webp" alt="" fill style={{ objectFit: 'cover' }} sizes="100vw" loading="lazy" decoding="async" />
         </div>
         <div className={styles.prayerOverlay}></div>
         <div className={styles.prayerContent}>
@@ -373,7 +270,7 @@ export default function HomeClient({ initialLatestSermon }: { initialLatestSermo
       </section>
 
       {/* ===== SERVICES ===== */}
-      <section className={styles.serviceStrip}>
+      <section className={`cv-auto ${styles.serviceStrip}`}>
         <div className="container">
           <ScrollReveal delay={100}>
             <div className={`${styles.secLabel} text-center`}>{t.joinUs}</div>
@@ -389,7 +286,7 @@ export default function HomeClient({ initialLatestSermon }: { initialLatestSermo
               { h: content.fastingPrayer, time: '10:30', ampm: 'AM', desc: content.fastingPrayerDesc, icon: <Sun size={22} strokeWidth={1.5} /> },
               { h: content.nightPrayer, time: '10:00', ampm: 'PM', desc: content.nightPrayerDesc, icon: <Heart size={22} strokeWidth={1.5} /> },
             ].map((s, i) => (
-              <ScrollReveal key={i} delay={120 * (i + 1)} className={styles.serviceItem}>
+              <ScrollReveal key={i} delay={Math.min(80 * (i + 1), 260)} className={styles.serviceItem}>
                 <div className={styles.serviceCard}>
                   <div className={styles.serviceIcon}>{s.icon}</div>
                   <h3>{s.h}</h3>
@@ -399,7 +296,7 @@ export default function HomeClient({ initialLatestSermon }: { initialLatestSermo
               </ScrollReveal>
             ))}
 
-            <ScrollReveal delay={120 * 8} className={`${styles.serviceItem} ${styles.viewMoreWrapper}`}>
+            <ScrollReveal delay={260} className={`${styles.serviceItem} ${styles.viewMoreWrapper}`}>
               <Link href="/ministries" className={`${styles.serviceCard} ${styles.viewMoreCard}`}>
                 <div className={styles.viewMoreText}>
                   <h3>{content.exploreAllMin}</h3>
@@ -416,7 +313,7 @@ export default function HomeClient({ initialLatestSermon }: { initialLatestSermo
       </section>
 
       {/* ===== LATEST SERMON ===== */}
-      <section className={styles.latestSermonSection}>
+      <section className={`cv-auto ${styles.latestSermonSection}`}>
         <div className={`container ${styles.latestSermonGrid}`}>
           <ScrollReveal delay={100} className={styles.latestSermonText}>
             <div className={styles.secLabel}>{t.latestMessage}</div>
@@ -427,7 +324,7 @@ export default function HomeClient({ initialLatestSermon }: { initialLatestSermo
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
             </Link>
           </ScrollReveal>
-          <ScrollReveal delay={300} className={styles.latestSermonVideo}>
+          <ScrollReveal delay={220} className={styles.latestSermonVideo}>
             <YouTubeEmbed
               videoId={latestSermon?.videoId || 'dngkoXyTIFU'}
               title={latestSermon?.displayTitle ?? latestSermon?.title ?? 'Latest sermon'}
@@ -437,7 +334,7 @@ export default function HomeClient({ initialLatestSermon }: { initialLatestSermo
       </section>
 
       {/* ===== COMMUNITY GALLERY ===== */}
-      <section className={styles.communityBand}>
+      <section className={`cv-auto ${styles.communityBand}`}>
         <div className="container">
           <ScrollReveal delay={100}>
             <div className={`${styles.secLabel} text-center`}>{content.discover}</div>
@@ -452,7 +349,7 @@ export default function HomeClient({ initialLatestSermon }: { initialLatestSermo
           ].map((item, i) => (
             <ScrollReveal key={i} delay={100 * (i + 1)}>
               <Link href={item.href} className={styles.communityImgWrap}>
-                <Image src={item.src} alt={item.alt} fill style={{ objectFit: 'cover' }} sizes="(max-width: 768px) 100vw, 33vw" loading="lazy" />
+                <Image src={item.src} alt={item.alt} fill style={{ objectFit: 'cover' }} sizes="(max-width: 768px) 100vw, 33vw" loading="lazy" decoding="async" />
                 <div className={styles.communityOverlay}></div>
                 <div className={styles.communityLabel}>
                   <span>{item.label}</span>
@@ -467,7 +364,7 @@ export default function HomeClient({ initialLatestSermon }: { initialLatestSermo
       </section>
 
       {/* ===== YOUTUBE CTA ===== */}
-      <section className={styles.ytSection}>
+      <section className={`cv-auto ${styles.ytSection}`}>
         <div className={styles.ytContent}>
           <ScrollReveal delay={100}>
             <div className={styles.secLabel}>{t.watchOnline}</div>

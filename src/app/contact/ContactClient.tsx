@@ -4,6 +4,7 @@ import styles from './page.module.css';
 import { MapPin, Phone, Mail, ArrowRight, Loader2 } from 'lucide-react';
 import { InstagramIcon, FacebookIcon, WhatsAppIcon } from '@/components/ui/SocialIcons';
 import { useLang } from '@/components/LangContext';
+import { isValidEmail } from '@/lib/emailValidation';
 import { toast } from 'sonner';
 
 export default function Contact() {
@@ -25,7 +26,7 @@ const validate = () => {
      const newErrors: Record<string, string> = {};
      if (!formData.firstName.trim()) newErrors.firstName = t.required;
      if (!formData.email.trim()) newErrors.email = t.required;
-     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) newErrors.email = t.invalidEmail;
+     else if (!isValidEmail(formData.email)) newErrors.email = t.invalidEmail;
      if (!formData.message.trim()) newErrors.message = t.required;
      // Simple bot check: hidden field should remain empty
      if (formData.reason !== 'General Enquiry') {
@@ -122,6 +123,7 @@ const validate = () => {
                       <input
                         id="contactFirstName"
                         type="text"
+                        maxLength={80}
                         value={formData.firstName}
                         onChange={e => setFormData({ ...formData, firstName: e.target.value })}
                         onFocus={() => setFocused({ ...focused, firstName: true })}
@@ -134,6 +136,7 @@ const validate = () => {
                       <input
                         id="contactLastName"
                         type="text"
+                        maxLength={80}
                         value={formData.lastName}
                         onChange={e => setFormData({ ...formData, lastName: e.target.value })}
                         onFocus={() => setFocused({ ...focused, lastName: true })}
@@ -146,6 +149,7 @@ const validate = () => {
                     <input
                       id="contactEmail"
                       type="email"
+                      maxLength={254}
                       value={formData.email}
                       onChange={e => setFormData({ ...formData, email: e.target.value })}
                       onFocus={() => setFocused({ ...focused, email: true })}
@@ -158,6 +162,7 @@ const validate = () => {
                     <input
                       id="contactPhone"
                       type="tel"
+                      maxLength={24}
                       value={formData.phone}
                       onChange={e => setFormData({ ...formData, phone: e.target.value })}
                       onFocus={() => setFocused({ ...focused, phone: true })}
@@ -181,6 +186,7 @@ const validate = () => {
                     <textarea
                       id="contactMessage"
                       rows={5}
+                      maxLength={3000}
                       value={formData.message}
                       onChange={e => setFormData({ ...formData, message: e.target.value })}
                       onFocus={() => setFocused({ ...focused, message: true })}

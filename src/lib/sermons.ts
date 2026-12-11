@@ -1,6 +1,7 @@
 const CHANNEL_ID = 'UCSkJ9TGwrQNb0CJdP4lwItw';
 const UPLOADS_PLAYLIST_ID = 'UUSkJ9TGwrQNb0CJdP4lwItw';
 const FETCH_TIMEOUT_MS = 8000;
+const MAX_FEED_BYTES = 512 * 1024;
 
 export const FALLBACK_SERMON: Sermon = {
   videoId: 'dngkoXyTIFU',
@@ -259,7 +260,12 @@ async function getSermonsFromPublicFeed(): Promise<RawSermon[]> {
     throw new Error(`YouTube feed ${response.status} ${response.statusText}`);
   }
 
-  const xml = await response.text();
+  const contentLength = Number(response.headers.get('content-length') ?? 0);
+  if (Number.isFinite(contentLength) && contentLength > MAX_FEED_BYTES) {
+    throw new Error(`YouTube feed exceeded size limit: ${contentLength}`);
+  }
+
+  const xml = (await response.text()).slice(0, MAX_FEED_BYTES);
   const entries = xml.match(/<entry>[\s\S]*?<\/entry>/g) ?? [];
 
   return entries.map((entry): RawSermon => {

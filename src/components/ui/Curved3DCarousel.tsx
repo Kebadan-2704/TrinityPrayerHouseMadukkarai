@@ -173,8 +173,9 @@ export default function Curved3DCarousel({ images }: Curved3DCarouselProps) {
         {images.map((img, index) => {
           const offset = getOffset(index);
           const absOffset = Math.abs(offset);
+          if (absOffset > 2) return null;
           const direction = offset > 0 ? 1 : -1;
-          
+
           let transform = '';
           let opacity = 1;
           let zIndex = 10;
@@ -189,25 +190,20 @@ export default function Curved3DCarousel({ images }: Curved3DCarouselProps) {
             transform = `translate3d(${110 * direction}%, 0, -100px) scale(0.9) rotateY(${-20 * direction}deg)`;
             opacity = 0.6;
             zIndex = 5;
-          } else if (absOffset === 2) {
+          } else {
             transform = `translate3d(${190 * direction}%, 0, -200px) scale(0.8) rotateY(${-30 * direction}deg)`;
             opacity = 0.3;
             zIndex = 4;
-          } else {
-            transform = `translate3d(${220 * direction}%, 0, -300px) scale(0.7) rotateY(${-45 * direction}deg)`;
-            opacity = 0;
-            zIndex = 1;
           }
 
-          // If there are exactly 2 images, it behaves like a toggle. Fix visual overlap:
           if (N === 2 && absOffset !== 0) {
-             transform = `translate3d(110%, 0, -100px) scale(0.9) rotateY(-20deg)`;
-             zIndex = 5;
+            transform = 'translate3d(110%, 0, -100px) scale(0.9) rotateY(-20deg)';
+            zIndex = 5;
           }
 
           return (
-            <div 
-              key={index} 
+            <div
+              key={getSrc(img)}
               className={`${styles.card} ${activeClass}`}
               style={{ transform, opacity, zIndex }}
               onClick={() => {
@@ -225,7 +221,8 @@ export default function Curved3DCarousel({ images }: Curved3DCarouselProps) {
                 sizes="(max-width: 768px) 80vw, 600px"
                 className={styles.cardImage}
                 style={{ objectPosition: getPosition(img) }}
-                loading={absOffset <= 1 ? "eager" : "lazy"}
+                loading={absOffset <= 1 ? 'eager' : 'lazy'}
+                decoding="async"
               />
             </div>
           );

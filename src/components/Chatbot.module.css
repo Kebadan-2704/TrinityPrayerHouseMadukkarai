@@ -85,6 +85,10 @@
 
 .toggleBtn:hover {
   box-shadow: 0 12px 32px rgba(212, 185, 120, 0.45);
+  transform: scale(1.05);
+}
+.toggleBtn:active {
+  transform: scale(0.95);
 }
 
 .toggleOpen {
@@ -117,6 +121,14 @@
   flex-direction: column;
   overflow: hidden;
   transform-origin: bottom left;
+}
+
+@keyframes chatPop {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.96); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+.chatWindowEnter {
+  animation: chatPop 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (max-width: 480px) {

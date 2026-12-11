@@ -63,7 +63,7 @@ export default function KidsMinistryPage() {
     <div className={styles.pageWrap}>
       <section className={`${styles.headerSection} mesh-editorial-header`}>
         <div className={styles.headerBg}>
-          <Image src="/kids-ministry/kids-1.jpg" alt="Kids Ministry activities" fill style={{ objectFit: 'cover', objectPosition: 'center 60%' }} />
+          <Image src="/kids-ministry/kids-1.jpg" alt="Kids Ministry activities" fill priority fetchPriority="high" style={{ objectFit: 'cover', objectPosition: 'center 60%' }} />
           <div className={styles.headerOverlay}></div>
         </div>
         <div className="container" style={{ position: 'relative', zIndex: 2 }}>

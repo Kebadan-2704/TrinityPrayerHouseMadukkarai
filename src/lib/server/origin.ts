@@ -1,7 +1,7 @@
 function extractHostname(urlOrHost: string | null): string | null {
   if (!urlOrHost) return null;
-  const trimmed = urlOrHost.trim().toLowerCase();
-  if (!trimmed) return null;
+  const trimmed = urlOrHost.normalize('NFKC').trim().toLowerCase();
+  if (!trimmed || trimmed.includes(',')) return null;
   try {
     return new URL(trimmed.includes('://') ? trimmed : `https://${trimmed}`).host;
   } catch {
@@ -9,10 +9,38 @@ function extractHostname(urlOrHost: string | null): string | null {
   }
 }
 
+function getAllowedHosts(request: Request): Set<string> {
+  const allowedHosts = new Set<string>();
+
+  const envHosts = [
+    process.env.NEXT_PUBLIC_SITE_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_URL,
+    'https://trinityprayerhouse.com',
+    'https://www.trinityprayerhouse.com',
+  ];
+
+  for (const candidate of envHosts) {
+    const host = extractHostname(candidate ?? null);
+    if (host) allowedHosts.add(host);
+  }
+
+  // Only inspect request `host` (or Vercel-managed `x-forwarded-host`) — never arbitrary untrusted proxy headers
+  const reqHost = extractHostname(
+    process.env.VERCEL === '1'
+      ? request.headers.get('x-forwarded-host') || request.headers.get('host')
+      : request.headers.get('host')
+  );
+  if (reqHost) allowedHosts.add(reqHost);
+
+  return allowedHosts;
+}
+
 /**
  * Verify mutating requests originate from this site (CSRF & cross-site fetch guard).
  * Rejects `sec-fetch-site: cross-site` / `same-site` and checks Origin/Referer host against
- * the request host or `NEXT_PUBLIC_SITE_URL`.
+ * canonical configured hosts rather than trusting arbitrary forwarded host headers.
  */
 export function verifySameOrigin(request: Request): boolean {
   const secFetchSite = request.headers.get('sec-fetch-site')?.toLowerCase();
@@ -20,14 +48,7 @@ export function verifySameOrigin(request: Request): boolean {
     return false;
   }
 
-  const allowedHosts = new Set<string>();
-  const reqHost = extractHostname(
-    request.headers.get('x-forwarded-host') || request.headers.get('host')
-  );
-  if (reqHost) allowedHosts.add(reqHost);
-
-  const siteHost = extractHostname(process.env.NEXT_PUBLIC_SITE_URL || null);
-  if (siteHost) allowedHosts.add(siteHost);
+  const allowedHosts = getAllowedHosts(request);
 
   const origin = request.headers.get('origin');
   if (origin) {
@@ -41,6 +62,5 @@ export function verifySameOrigin(request: Request): boolean {
     return Boolean(refererHost && allowedHosts.has(refererHost));
   }
 
-  // Require at least Origin or Referer for browser mutations unless sec-fetch-site explicitly confirms same-origin/none
   return secFetchSite === 'same-origin';
 }
