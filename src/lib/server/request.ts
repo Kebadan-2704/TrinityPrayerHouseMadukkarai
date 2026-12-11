@@ -2,11 +2,11 @@ const DEFAULT_MAX_JSON_BYTES = 16 * 1024;
 
 export type JsonBodyOutcome =
   | { ok: true; data: unknown }
-  | { ok: false; status: 400 | 413; error: string };
+  | { ok: false; status: 400 | 413 | 415; error: string };
 
 /**
- * Read and parse a JSON request body with a strict byte ceiling before `JSON.parse`
- * to mitigate oversized-payload memory pressure and aborted-stream amplification.
+ * Read and parse a JSON request body with strict Content-Type and byte ceiling checks
+ * before `JSON.parse` to mitigate plain-form CSRF, memory pressure, and aborted-stream amplification.
  */
 export async function readBoundedJson(
   request: Request,
@@ -18,6 +18,12 @@ export async function readBoundedJson(
     if (Number.isFinite(declared) && declared > maxBytes) {
       return { ok: false, status: 413, error: 'Request payload too large.' };
     }
+  }
+
+  const contentType = request.headers.get('content-type')?.toLowerCase() ?? '';
+  const mimeType = contentType.split(';', 1)[0]?.trim() ?? '';
+  if (mimeType !== 'application/json' && !mimeType.endsWith('+json')) {
+    return { ok: false, status: 415, error: 'Content-Type must be application/json.' };
   }
 
   let rawText: string;

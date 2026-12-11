@@ -82,7 +82,7 @@ export default function Mission() {
     <div className="pageWrap">
       <section className={`${styles.headerSection} mesh-editorial-header`}>
         <div className={styles.headerBg}>
-          <Image src="/bm.jpg" alt="Mission history photo" fill style={{ objectFit: 'cover', objectPosition: 'center 68%'}} priority />
+          <Image src="/bm.jpg" alt="Mission history photo" fill preload sizes="100vw" style={{ objectFit: 'cover', objectPosition: 'center 68%'}} />
           <div className={styles.headerOverlay}></div>
         </div>
         <div className="container" style={{ position: 'relative', zIndex: 2 }}>
@@ -162,7 +162,6 @@ export default function Mission() {
                         sizes="(max-width: 768px) 100vw, 400px"
                         style={{ objectFit: 'cover', objectPosition: photo.objectPosition }}
                         placeholder={hasBlur ? 'blur' : 'empty'}
-                        priority={i === 0}
                         loading={i === 0 ? 'eager' : 'lazy'}
                         decoding="async"
                       />
@@ -213,7 +212,7 @@ export default function Mission() {
             </div>
             <div className={styles.pastorCard} style={{ marginTop: '2rem' }}>
               <div className={styles.pastorImageWrap} style={{ paddingBottom: '70%' }}>
-                <Image src={familyPicImg} alt={content.familyLabel} fill placeholder="blur" style={{ objectFit: 'cover', objectPosition: 'center' }} />
+                <Image src={familyPicImg} alt={content.familyLabel} fill placeholder="blur" sizes="(max-width: 768px) 100vw, 400px" loading="lazy" style={{ objectFit: 'cover', objectPosition: 'center' }} />
               </div>
               <div className={styles.pastorInfo}>
                 <div className={styles.secLabel}>{content.familyLabel}</div>

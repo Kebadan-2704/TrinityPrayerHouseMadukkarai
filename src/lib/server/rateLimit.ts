@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { getSupabaseAdmin } from './supabaseAdmin';
+import { logStructured } from './logger';
 
 interface MemoryBucket {
   count: number;
@@ -125,7 +126,13 @@ export async function checkRateLimit(
     });
 
     if (error || !Array.isArray(data) || data.length === 0) {
-      if (error) console.error('Rate limit RPC error:', error.message);
+      if (error) {
+        logStructured('warn', {
+          event: 'rate_limit_rpc_error',
+          code: error.code || 'RPC_ERROR',
+          meta: { message: error.message },
+        });
+      }
       return checkMemoryRateLimit(key, max, windowSeconds);
     }
 
@@ -141,7 +148,10 @@ export async function checkRateLimit(
       retryAfterSeconds: Number(row.retry_after_seconds ?? 0),
     };
   } catch (err) {
-    console.error('Rate limit check exception:', err);
+    logStructured('error', {
+      event: 'rate_limit_exception',
+      code: err instanceof Error ? err.name : 'RATE_LIMIT_ERROR',
+    });
     return checkMemoryRateLimit(key, max, windowSeconds);
   }
 }

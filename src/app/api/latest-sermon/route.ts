@@ -7,5 +7,10 @@ export const revalidate = 3600;
 
 export async function GET() {
   const data = await getSermons({ count: 10, liveReplayBufferHours: 4 });
-  return NextResponse.json(data);
+  return NextResponse.json(data, {
+    headers: {
+      'Cache-Control': 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400',
+      'CDN-Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+    },
+  });
 }

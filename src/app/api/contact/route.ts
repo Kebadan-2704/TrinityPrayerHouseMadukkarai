@@ -1,26 +1,31 @@
 import { after, NextResponse } from 'next/server';
-import nodemailer from 'nodemailer';
-import { getSupabase } from '@/lib/supabase';
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 import { verifySameOrigin } from '@/lib/server/origin';
 import { readBoundedJson } from '@/lib/server/request';
 import { checkMemoryRateLimit, checkRateLimit, getClientIpHash } from '@/lib/server/rateLimit';
-import { escapeHtml, stripHeaderNewlines, validateContactInput } from '@/lib/server/validation';
+import { validateContactInput } from '@/lib/server/validation';
+import { sendContactEmail } from '@/lib/server/contactMail';
 import { logSecurityEvent } from '@/lib/server/audit';
+import { createRequestId, logStructured } from '@/lib/server/logger';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 30;
 
 export async function POST(request: Request) {
+  const startedAt = Date.now();
+  const requestId = createRequestId();
   const ipHash = getClientIpHash(request);
 
   if (!verifySameOrigin(request)) {
     after(() => logSecurityEvent('contact_bad_origin', ipHash));
+    logStructured('warn', { event: 'contact_bad_origin', route: '/api/contact', requestId, ipHash, status: 403 });
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
   const burst = checkMemoryRateLimit(`contact_mem:${ipHash}`, 10, 60);
   if (!burst.allowed) {
     after(() => logSecurityEvent('contact_burst_limited', ipHash));
+    logStructured('warn', { event: 'contact_burst_limited', route: '/api/contact', requestId, ipHash, status: 429 });
     return NextResponse.json(
       { error: 'Too many requests. Please try again shortly.' },
       { status: 429, headers: { 'Retry-After': String(burst.retryAfterSeconds) } }
@@ -30,6 +35,7 @@ export async function POST(request: Request) {
   const limit = await checkRateLimit(`contact:${ipHash}`, 5, 900);
   if (!limit.allowed) {
     after(() => logSecurityEvent('contact_rate_limited', ipHash));
+    logStructured('warn', { event: 'contact_rate_limited', route: '/api/contact', requestId, ipHash, status: 429 });
     return NextResponse.json(
       { error: 'Too many messages sent. Please wait before trying again.' },
       { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } }
@@ -48,25 +54,16 @@ export async function POST(request: Request) {
 
   if (parsed.data.honeypot) {
     after(() => logSecurityEvent('contact_honeypot', ipHash));
+    logStructured('warn', { event: 'contact_honeypot', route: '/api/contact', requestId, ipHash, status: 200 });
     return NextResponse.json({ success: true }, { status: 200 });
   }
 
   const { firstName, lastName, email, phone, message } = parsed.data;
 
-  // Enforce zero-anon RLS in production; allow dev-only anon fallback when service key is unset locally
+  // Enforce zero-anon RLS consistently via server-only service_role client
   const supabaseAdmin = getSupabaseAdmin();
-  const dbClient =
-    supabaseAdmin ?? (process.env.NODE_ENV !== 'production' ? getSupabase() : null);
-  if (!supabaseAdmin) {
-    console.warn(
-      process.env.NODE_ENV === 'production'
-        ? 'Contact DB persistence skipped: SUPABASE_SERVICE_ROLE_KEY is required in production'
-        : 'Contact API falling back to anon client in dev — configure SUPABASE_SERVICE_ROLE_KEY to test zero-anon RLS'
-    );
-  }
-
-  if (dbClient) {
-    const { error: dbError } = await dbClient
+  if (supabaseAdmin) {
+    const { error: dbError } = await supabaseAdmin
       .from('contact_submissions')
       .insert({
         first_name: firstName,
@@ -79,83 +76,62 @@ export async function POST(request: Request) {
       });
 
     if (dbError) {
-      console.error('Supabase contact save error:', dbError);
+      logStructured('error', {
+        event: 'contact_db_insert_failed',
+        route: '/api/contact',
+        requestId,
+        ipHash,
+        code: dbError.code || 'DB_ERROR',
+      });
     }
   } else {
-    console.error('Supabase contact save skipped: missing environment variables');
-  }
-
-  // Send email asynchronously after returning response so SMTP latency does not block the user
-  const gmailUser = process.env.GMAIL_USER;
-  const gmailAppPassword = process.env.GMAIL_APP_PASSWORD;
-
-  if (gmailUser && gmailAppPassword) {
-    const fullName = [firstName, lastName].filter(Boolean).join(' ');
-    const safeName = escapeHtml(fullName);
-    const safeEmail = escapeHtml(email);
-    const safePhone = escapeHtml(phone);
-    const safeMessage = escapeHtml(message);
-    const safeSubjectName = stripHeaderNewlines(fullName);
-    const safeReplyTo = stripHeaderNewlines(email);
-
-    after(async () => {
-      try {
-        const transporter = nodemailer.createTransport({
-          service: 'gmail',
-          auth: {
-            user: gmailUser,
-            pass: gmailAppPassword,
-          },
-          connectionTimeout: 8000,
-          greetingTimeout: 8000,
-          socketTimeout: 10000,
-        });
-
-        await transporter.sendMail({
-          from: `"TPH Website" <${gmailUser}>`,
-          to: gmailUser,
-          replyTo: safeReplyTo,
-          subject: `[TPH Contact] New message from ${safeSubjectName}`,
-          html: `
-            <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #fafafa; border-radius: 12px; overflow: hidden; border: 1px solid #e0e0e0;">
-              <div style="background: linear-gradient(135deg, #1a1a2e, #16213e); padding: 28px 32px;">
-                <h2 style="margin: 0; color: #c7a760; font-size: 20px;">New Contact Message</h2>
-                <p style="margin: 6px 0 0; color: #a0a0b8; font-size: 13px;">Trinity Prayer House Website</p>
-              </div>
-              <div style="padding: 28px 32px;">
-                <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
-                  <tr>
-                    <td style="padding: 10px 0; color: #666; width: 100px; vertical-align: top;"><strong>Name</strong></td>
-                    <td style="padding: 10px 0; color: #222;">${safeName}</td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 10px 0; color: #666; vertical-align: top;"><strong>Email</strong></td>
-                    <td style="padding: 10px 0; color: #222;"><a href="mailto:${safeEmail}" style="color: #1a73e8;">${safeEmail}</a></td>
-                  </tr>
-                  ${safePhone ? `<tr>
-                    <td style="padding: 10px 0; color: #666; vertical-align: top;"><strong>Phone</strong></td>
-                    <td style="padding: 10px 0; color: #222;"><a href="tel:${safePhone}" style="color: #1a73e8;">${safePhone}</a></td>
-                  </tr>` : ''}
-                </table>
-                <hr style="border: none; border-top: 1px solid #e8e8e8; margin: 20px 0;" />
-                <div style="background: #fff; border-radius: 8px; padding: 18px; border: 1px solid #eee;">
-                  <p style="margin: 0 0 6px; color: #666; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;"><strong>Message</strong></p>
-                  <p style="margin: 0; color: #222; line-height: 1.7; white-space: pre-wrap;">${safeMessage}</p>
-                </div>
-              </div>
-              <div style="background: #f0f0f0; padding: 16px 32px; text-align: center;">
-                <p style="margin: 0; color: #888; font-size: 12px;">Sent from trinityprayerhouse.com contact form</p>
-              </div>
-            </div>
-          `,
-        });
-      } catch (emailErr) {
-        console.error('Gmail send error:', emailErr);
-      }
+    logStructured('warn', {
+      event: 'contact_db_skipped_unconfigured',
+      route: '/api/contact',
+      requestId,
     });
-  } else {
-    console.error('Gmail credentials not configured — skipping email send');
   }
 
+  const mailOutcome = await sendContactEmail({
+    firstName,
+    lastName,
+    email,
+    phone,
+    message,
+  });
+
+  if (!mailOutcome.ok) {
+    after(() =>
+      logSecurityEvent('contact_mail_failed', ipHash, {
+        code: mailOutcome.code,
+        status: mailOutcome.status,
+      })
+    );
+    logStructured('error', {
+      event: 'contact_mail_failed',
+      route: '/api/contact',
+      requestId,
+      ipHash,
+      status: mailOutcome.status,
+      durationMs: Date.now() - startedAt,
+      code: mailOutcome.code,
+    });
+    return NextResponse.json(
+      {
+        error:
+          'Unable to send your message right now. Please email trinityprayerhouse.mdk@gmail.com or call +91 9786888999.',
+      },
+      { status: mailOutcome.status }
+    );
+  }
+
+  logStructured('info', {
+    event: 'contact_submitted',
+    route: '/api/contact',
+    requestId,
+    ipHash,
+    status: 200,
+    durationMs: Date.now() - startedAt,
+  });
   return NextResponse.json({ success: true }, { status: 200 });
 }

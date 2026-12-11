@@ -91,6 +91,7 @@ export default function OnlineMeet() {
              src="/prayer.webp"
              alt="Online Meet"
              fill
+             preload
              sizes="100vw"
              style={{
                objectFit: 'cover',

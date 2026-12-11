@@ -97,7 +97,7 @@ export default function About() {
     <div className="pageWrap">
       <section className={`${styles.headerSection} mesh-editorial-header`}>
         <div className={styles.headerBg}>
-          <Image src="/old.jpg" alt="Vision history photo" fill style={{ objectFit: 'cover' }} priority />
+          <Image src="/old.jpg" alt="Vision history photo" fill preload sizes="100vw" style={{ objectFit: 'cover' }} />
           <div className={styles.headerOverlay}></div>
         </div>
         <div className="container" style={{ position: 'relative', zIndex: 2 }}>
@@ -156,7 +156,6 @@ export default function About() {
                       fill
                       sizes="(max-width: 768px) 100vw, 400px"
                       style={{ objectFit: 'cover', objectPosition: photo.objectPosition }}
-                      priority={i === 0}
                       loading={i === 0 ? 'eager' : 'lazy'}
                     />
                   </div>

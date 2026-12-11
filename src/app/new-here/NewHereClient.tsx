@@ -123,6 +123,8 @@ export default function NewHere() {
             src="/slide-4.jpg"
             alt="Welcome to Trinity Prayer House"
             fill
+            preload
+            sizes="100vw"
             style={{ objectFit: 'cover' }}
           />
           <div className={styles.heroOverlay}></div>

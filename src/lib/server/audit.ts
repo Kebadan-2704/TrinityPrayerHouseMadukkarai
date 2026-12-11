@@ -1,4 +1,5 @@
 import { getSupabaseAdmin } from './supabaseAdmin';
+import { logStructured } from './logger';
 
 /**
  * Record non-blocking security/rate-limit events into `security_events` when `supabaseAdmin`
@@ -19,6 +20,10 @@ export async function logSecurityEvent(
       metadata,
     });
   } catch (err) {
-    console.error('Security event log failed:', err);
+    logStructured('error', {
+      event: 'security_audit_insert_failed',
+      ipHash,
+      code: err instanceof Error ? err.name : 'AUDIT_ERROR',
+    });
   }
 }

@@ -6,7 +6,6 @@ import ScrollReveal from '@/components/ui/ScrollReveal';
 import StaggeredText from '@/components/ui/StaggeredText';
 import Image from 'next/image';
 import { useLang } from '@/components/LangContext';
-import { serializeJsonLd } from '@/lib/jsonLd';
 
 import { type MeetingPhoto, localizedMeetingsData, localTranslations } from './meetingsData';
 
@@ -59,41 +58,7 @@ export default function SpecialMeeting() {
   const content = localTranslations[lang] || localTranslations.en;
   const meetings = localizedMeetingsData[lang] || localizedMeetingsData.en;
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'ItemList',
-    name: content.heroTitle,
-    description: content.subtitle,
-    itemListElement: meetings.map((meeting, index) => ({
-      '@type': 'ListItem',
-      position: index + 1,
-      item: {
-        '@type': 'Event',
-        name: meeting.title,
-        description: meeting.description || `Special meeting at Trinity Prayer House: ${meeting.title}`,
-        location: {
-          '@type': 'Place',
-          name: 'Trinity Prayer House Madukkarai',
-          address: {
-            '@type': 'PostalAddress',
-            streetAddress: '16/300, Gandhi Nagar',
-            addressLocality: 'Madukkarai',
-            addressRegion: 'Coimbatore',
-            postalCode: '641105',
-            addressCountry: 'IN'
-          }
-        },
-        image: meeting.photos.length > 0 ? (typeof meeting.photos[0] === 'string' ? meeting.photos[0] : meeting.photos[0].src) : undefined
-      }
-    }))
-  };
-
   return (
-    <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
-      />
       <div className={styles.pageWrap}>
       {/* ── Hero Banner ── */}
       <section className={`${styles.headerSection} mesh-editorial-header`}>
@@ -102,8 +67,7 @@ export default function SpecialMeeting() {
             src="/special-meetings/meeting1/photo1.jpg"
             alt="Special meetings at Trinity Prayer House"
             fill
-            priority={true}
-            fetchPriority="high"
+            preload
             sizes="100vw"
             style={{
               objectFit: 'cover',
@@ -187,7 +151,6 @@ export default function SpecialMeeting() {
         </div>
       </section>
     </div>
-    </>
   );
 }
 

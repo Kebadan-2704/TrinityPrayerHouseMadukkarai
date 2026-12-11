@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from 'next';
 import { GoogleAnalytics } from '@next/third-parties/google';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 import { Cormorant_Garamond, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import './presentation.css';
 import ClientProviders from '@/components/ClientProviders';
-import DailyVerse from '@/components/ui/DailyVerse';
 import WebVitals from '@/components/WebVitals';
 import { serializeJsonLd } from '@/lib/jsonLd';
 
@@ -121,17 +121,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${cormorant.variable} ${jakarta.variable}`} suppressHydrationWarning>
       <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              try {
-                if (sessionStorage.getItem('tph-splash-seen')) {
-                  document.documentElement.classList.add('skip-splash');
-                }
-              } catch (e) {}
-            `,
-          }}
-        />
         <link rel="apple-touch-icon" href="/tph-icon-192.png" />
         <link rel="icon" type="image/png" sizes="32x32" href="/tph-icon-192.png" />
         <link rel="manifest" href="/manifest.json" />
@@ -141,9 +130,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="alternate" hrefLang="ta" href={`${siteUrl}/?lang=ta`} />
         <link rel="alternate" hrefLang="hi" href={`${siteUrl}/?lang=hi`} />
         <link rel="alternate" hrefLang="x-default" href={siteUrl} />
-        <link rel="preconnect" href="https://i.ytimg.com" />
-        <link rel="dns-prefetch" href="https://www.youtube.com" />
-        <link rel="dns-prefetch" href="https://chatbot.codexapi.workers.dev" />
+        <link rel="dns-prefetch" href="https://www.youtube-nocookie.com" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
@@ -154,8 +141,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to main content
         </a>
         <ClientProviders>{children}</ClientProviders>
-        <DailyVerse />
         <WebVitals />
+        <SpeedInsights />
         <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID || 'G-6VR5XTSV4F'} />
       </body>
     </html>

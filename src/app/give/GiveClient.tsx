@@ -26,7 +26,7 @@ export default function Give() {
                 <div className={styles.cardHeader}><Phone size={24} className="text-accent" /><h3>{t.upiPayment} / GPay</h3></div>
                 <p>{t.upiDesc}</p>
                 <div className={styles.qrWrap}>
-                  <Image src="/upi-qr.png" alt="Scan to pay via GPay" width={200} height={200} className={styles.qrImage} unoptimized />
+                  <Image src="/upi-qr.png" alt="Scan to pay via GPay" width={200} height={200} className={styles.qrImage} />
                 </div>
                 <div className={styles.upiId}>pastorvasanth-1@okhdfcbank</div>
                 <div className={styles.upiNumber}>+91 9786888999</div>

@@ -52,7 +52,7 @@ export default function MensMinistryPage() {
     <div className={styles.pageWrap}>
       <section className={`${styles.headerSection} mesh-editorial-header`}>
         <div className={styles.headerBg}>
-          <Image src="/mens-ministry/growing-2.jpg" alt="Men's Ministry gathering" fill priority fetchPriority="high" style={{ objectFit: 'cover',objectPosition:'90%' }} />
+          <Image src="/mens-ministry/growing-2.jpg" alt="Men's Ministry gathering" fill preload sizes="100vw" style={{ objectFit: 'cover',objectPosition:'90%' }} />
           <div className={styles.headerOverlay}></div>
         </div>
         <div className="container" style={{ position: 'relative', zIndex: 2 }}>

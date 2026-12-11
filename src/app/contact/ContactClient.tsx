@@ -33,6 +33,14 @@ const validate = () => {
        setErrors({}); // silently ignore
        return false;
      }
+     const fieldHints = [
+       newErrors.firstName ? `${t.firstName}: ${newErrors.firstName}` : '',
+       newErrors.email ? `${t.emailLabel}: ${newErrors.email}` : '',
+       newErrors.message ? `${t.message}: ${newErrors.message}` : '',
+     ].filter(Boolean);
+     if (fieldHints.length > 0) {
+       newErrors.form = fieldHints.join(' · ');
+     }
      setErrors(newErrors);
      return Object.keys(newErrors).length === 0;
    };
@@ -173,10 +181,13 @@ const validate = () => {
                      <label htmlFor="contactWebsite">Leave this field empty if you are human</label>
                      <input
                        id="contactWebsite"
+                       name="tph_hp_field"
                        type="text"
                        value={formData.website}
                        onChange={e => setFormData({ ...formData, website: e.target.value })}
-                       autoComplete="off"
+                       autoComplete="new-password"
+                       data-lpignore="true"
+                       data-1p-ignore="true"
                        tabIndex={-1}
                        aria-hidden="true"
                      />

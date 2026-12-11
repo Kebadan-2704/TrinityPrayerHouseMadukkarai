@@ -112,7 +112,7 @@ export default function Lightbox({
           fill
           sizes="90vw"
           decoding="async"
-          priority
+          loading="eager"
         />
       </div>
 

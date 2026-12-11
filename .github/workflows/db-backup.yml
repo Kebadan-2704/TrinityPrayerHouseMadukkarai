@@ -1,0 +1,54 @@
+name: Encrypted Database Backup
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Daily 20:30 UTC (02:00 IST) automated logical backup
+    - cron: '30 20 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: Encrypted pg_dump Backup
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check backup secrets configured
+        id: check
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping backup: configure SUPABASE_DB_URL and BACKUP_PASSPHRASE repo secrets to enable automated encrypted backups."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install PostgreSQL client & GPG
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client gnupg
+
+      - name: Dump and encrypt public schema
+        if: steps.check.outputs.ready == 'true'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          STAMP=$(date -u +%Y-%m-%d_%H-%M-%S)
+          pg_dump "$SUPABASE_DB_URL" --schema=public --no-owner --no-acl --format=custom --file="tph-backup-${STAMP}.dump"
+          gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase "$BACKUP_PASSPHRASE" --output "tph-backup-${STAMP}.dump.gpg" "tph-backup-${STAMP}.dump"
+          rm -f "tph-backup-${STAMP}.dump"
+
+      - name: Upload encrypted backup artifact (30-day retention)
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-db-backup-${{ github.run_id }}
+          path: tph-backup-*.dump.gpg
+          retention-days: 30
+          if-no-files-found: error

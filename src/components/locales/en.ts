@@ -1,0 +1,115 @@
+export const en = {
+  // Nav
+  home: 'Home', about: 'Vision', mission: 'Mission', sermons: 'Sermons', ministries: 'Ministries',
+  events: 'Special Meetings', gallery: 'Gallery', googleMeet: 'Google Meet', giving: 'Giving', contact: 'Contact', planVisit: 'Plan a Visit', prayerPage: 'Prayer', newHere: 'New Here?',
+  // Hero
+  eyebrow: 'TRINITY PRAYER HOUSE · MADUKKARAI',
+  heroTitle1: 'A Place of', heroTitle2: 'Encounter', heroTitle3: '&', heroTitle4: 'Peace',
+  heroSub: 'We are a Spirit-filled church family building authentic community and pursuing deeper relationships with God since 1976.',
+  watchLatest: 'Watch Latest Message',
+  watchIntroVideo: 'Watch Intro Film',
+  // Welcome
+  ourStory: 'OUR STORY',
+  welcomeH2a: 'Rooted in Prayer.', welcomeH2b: 'Built on Love.',
+  welcomeP1: 'Trinity Prayer House Ministries was founded by Pastor D.A. Sathyanathan through the Lord\'s vision — to build a church at the foothill to reach the unreached around the world.',
+  welcomeP2: 'Today, under the pastoring of Senior Pastor Vasanth Sathyanathan, we continue this legacy. Whether you are taking your first steps toward faith or looking for a church family, you are welcome here.',
+  discoverHistory: 'Discover Our History',
+  imgCaption: '"A house of prayer for all nations"',
+  // Services
+  joinUs: 'JOIN US', serviceTimes: 'Service', serviceTimesI: 'Times',
+  sunWorship: 'Sunday Worship', hindiService: 'Hindi Service', bibleStudy: 'Bible Study', promiseService: 'Promise Service',
+  sunDesc: 'Tamil Service & Kids Ministry', hindiDesc: 'Sunday Evening Service', bibleDesc: 'Thursday Evening', promiseDesc: '1st of Every Month',
+  // Latest Sermon
+  latestMessage: 'LATEST MESSAGE',
+  latestTitle: 'Sunday Service —', latestTitleI: 'Latest Worship',
+  latestDesc: 'Watch the most recent service from Pastor Vasanth Sathyanathan, live from Trinity Prayer House Madukkarai.',
+  seeAllSermons: 'See All Sermons',
+  // YT CTA
+  watchOnline: 'WATCH ONLINE',
+  neverMiss: 'Never Miss a', messageI: 'Message',
+  ytSubDesc: 'Subscribe to our YouTube channel for live-streamed services, worship sessions, and special programmes.',
+  subscribeYT: 'Subscribe on YouTube',
+  // Language Modal
+  selectLang: 'Select Your Language',
+  selectLangSub: 'Choose your preferred language to browse the website',
+  // Footer
+  footerMission: 'Building a house of prayer for all nations. Reaching the unreached since 1976.',
+  navigate: 'NAVIGATE', services: 'SERVICES', contactUs: 'CONTACT',
+  phone: 'Phone / WhatsApp', email: 'Email', address: 'Address',
+  rights: 'All rights reserved.',
+  builtWith: 'Built with ❤️ for the Kingdom.',
+  // About/Vision
+  aboutUs: 'VISION', aboutH1a: 'Our', aboutH1b: 'History', aboutH1c: '& Calling',
+  aboutSub: 'Building the church at the foothill to reach the unreached since 1976.',
+  legacyTitle: 'A Legacy of Prayer',
+  aboutP1: 'Trinity Prayer House Ministries was founded by our father Pastor D.A. Sathyanathan through the Lord\'s vision — to build a church at the foothill to reach the unreached around the world.',
+  aboutP2: 'Trinity Prayer House — Madukkarai is our main branch, and the church is under the pastoring of our Senior Pastor Vasanth Sathyanathan. For decades, we have stood on the foundation of God\'s Word.',
+  // Mission
+  missionUs: 'MISSION', missionH1a: 'Our', missionH1b: 'Mission', missionH1c: '& Purpose',
+  missionSub: 'Empowering believers to reach their full potential in Christ.',
+  missionLegacyTitle: 'A Call to Serve',
+  missionP1: 'Our mission is to spread the Gospel of Jesus Christ to the ends of the earth and make disciples of all nations.',
+  missionP2: 'We are committed to loving God, loving people, and serving our community with compassion and excellence.',
+  val1h: '01. Worship', val1p: 'A lifestyle of reverence to God.',
+  val2h: '02. Word', val2p: 'Anchored in the truth of the Scriptures.',
+  val3h: '03. Warfare', val3p: 'Intercessory prayer to shift atmospheres.',
+  seniorPastor: 'SENIOR PASTOR', pastorDesc: 'Dedicated to preaching the uncompromised Gospel and equipping the next generation of believers in Coimbatore.',
+  aboutQuote: 'We are not just building a church; we are building people.',
+  // Sermons
+  theWord: 'THE WORD', sermonsH1a: 'Sermons &', sermonsH1b: 'Messages',
+  sermonsSub: 'Watch the latest messages from Pastor Vasanth Sathyanathan and the Trinity Prayer House team.',
+  featuredTitle: 'Sunday Worship Service', featuredDate: 'May 10, 2025 · Sunday Service',
+  featuredDesc: 'A powerful worship service delivered by Pastor Vasanth Sathyanathan from Trinity Prayer House Madukkarai.',
+  visitYT: 'Visit YouTube Channel', messages: 'MESSAGES', recentSermons: 'Recent', recentSermonsI: 'Sermons',
+  allMessages: 'All Messages', sundayService: 'Sunday Service',
+  // Ministries
+  ministriesLabel: 'OUR MINISTRIES', ministriesH1a: 'Our', ministriesH1b: 'Ministries',
+  ministriesSub: 'Discover how we serve God and our community across different areas.',
+  youthMin: 'Youth Ministry', youthDesc: 'Empowering young people to discover their identity in Christ through worship, fellowship, and discipleship.',
+  kidsMin: 'Kids Ministry', kidsDesc: 'A fun and safe environment where children learn about God\'s love through interactive lessons and activities.',
+  mensMin: "Men's Ministry", mensDesc: 'Empowering men to lead with faith, character, and purpose in their families and community.',
+  womenMin: 'Women\'s Ministry', womenDesc: 'Equipping and encouraging women to grow in faith, leadership, and community.',
+  hindiMin: 'Hindi Ministry', hindiMinDesc: 'Reaching out to the Hindi-speaking community with worship and the Word.',
+  oldAgeMin: 'Old Age Home', oldAgeMinDesc: 'Providing care, love, and spiritual support for the elderly.',
+  branchMin: 'Branch Churches', branchMinDesc: 'Expanding the Kingdom of God through our network of local branch churches.',
+  exploreMinistry: 'Explore ministry →',
+  // Events
+  calendar: 'CALENDAR', eventsH1a: 'Upcoming', eventsH1b: 'Special Meetings',
+  eventsSub: 'Gather with us. Find community, grow in your faith, and participate in the life of our church.',
+  details: 'Details',
+  ev1Title: 'Mid-Week Bible Study', ev1Desc: 'Join us for a deep dive into the Book of Romans. Open to all ages.',
+  ev2Title: 'Youth Awakening Night', ev2Desc: 'A powerful evening of worship, prayer, and community specifically designed for young adults.',
+  ev3Title: 'Special Healing Service', ev3Desc: 'We are dedicating this Sunday morning service to praying for the sick and believing for miracles.',
+  // Give
+  partnerWithUs: 'PARTNER WITH US', giveH1a: 'Worship Through', giveH1b: 'Giving',
+  giveSub: 'Your generosity helps us continue our ministry in Madukkarai, impacting our community and reaching the unreached. Thank you for your faithful support.',
+  bankTransfer: 'Bank Transfer', bankDesc: 'Give directly via bank transfer to our church account.',
+  acctName: 'Account Name', acctNo: 'Account Number', ifsc: 'IFSC Code', bank: 'Bank',
+  upiPayment: 'UPI Payment', upiDesc: 'Scan or use our UPI ID for instant giving.',
+  offeringBox: 'Offering Box', offeringDesc: 'You can also give in person during any of our services at the offering box.',
+  // Contact
+  connectWithUs: 'CONNECT WITH US', contactH1a: "Let's Get In", contactH1b: 'Touch',
+  contactSub: "We're here to pray with you, answer your questions, and welcome you into our community.",
+  hereToServe: 'Here to Serve', hereToServeDesc: 'Reach out to our pastoral team for prayer, guidance, or information about our ministries.',
+  sendMessage: 'Send a Message', firstName: 'First Name', lastName: 'Last Name',
+  emailLabel: 'Email Address', subject: 'Subject', message: 'Your Message', sendBtn: 'Send Message',
+  successTitle: 'Message Sent!', successDesc: 'Thank you for reaching out. Our team will get back to you soon.',
+  // Counter stats
+  statsYears: 'Years of Ministry', statsLives: 'Lives Touched', statsSermons: 'YouTube Sermons', statsServices: 'Monthly Services',
+  // Footer
+  footerGlory: 'To God be the glory.',
+  // Prayer Request
+  prayerRequest: 'Prayer Request', prayerNeed: 'Share your prayer need...', submitPrayer: 'Submit Prayer Request',
+  prayerSuccess: 'Prayer Received', prayerSuccessDesc: 'Our intercessory team will be praying for you. God bless you.',
+  validationError: 'Please provide your name and prayer need.',
+  somethingWrong: 'Something went wrong. Please try again.',
+  networkError: 'Network error. Please check your connection and try again.',
+  phoneOptional: 'Phone (Optional)',
+  submitting: 'Submitting…',
+  sending: 'Sending…',
+  confidentialNote: 'Your request will remain confidential with our prayer team.',
+  required: 'Required',
+  invalidEmail: 'Invalid email',
+};
+
+export type Translations = typeof en;

@@ -152,7 +152,7 @@ export default function PhotoCarousel({ images }: PhotoCarouselProps) {
               sizes="100vw"
               style={{ objectFit: 'contain' }}
               decoding="async"
-              priority
+              loading="eager"
             />
           </div>
 

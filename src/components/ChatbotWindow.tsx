@@ -19,6 +19,8 @@ const MAX_INPUT_LENGTH = 500;
 const CHAT_STORAGE_KEY = 'tph_chatbot_messages';
 const REQUEST_TIMEOUT_MS = 20000;
 const MAX_CACHE_ENTRIES = 50;
+const MAX_STORED_MESSAGES = 40;
+const MAX_STORED_TEXT_LEN = 4000;
 const GOOGLE_MEET_URL = 'https://meet.google.com/gct-xkdh-cni';
 const MAPS_URL = 'https://www.google.com/maps/dir/?api=1&destination=Trinity+Prayer+House+Madukkarai+Coimbatore';
 
@@ -147,33 +149,6 @@ function getChurchData(): ChurchData {
     todayServicesStr,
     upcomingEventsStr: upcomingEvents.map((ev, i) => `${i + 1}. ${ev.label}`).join('\n'),
   };
-}
-
-function buildSystemPrompt(data: ChurchData): string {
-  return `You are Trinity Bot for Trinity Prayer House Madukkarai, Coimbatore, India.
-NOW(IST): ${data.currentDateTime} | TODAY: ${data.currentDay} | IN-PERSON TODAY: ${data.todayServicesStr}
-
-UPCOMING IN-PERSON (nearest first - keep exact order):
-${data.upcomingEventsStr}
-
-ONLINE MEET (SEPARATE from above): Google Meet daily 9:00 PM IST ${GOOGLE_MEET_URL}
-Share link ONLY for "online meet"/"Google Meet"/"daily meet"/"9 PM meet" OR after "no meeting today/tomorrow". NEVER attach to Bible Study, Sunday Worship, or other in-person services.
-
-RULES:
-- Use ONLY facts below; never invent. Unknown -> "I don't have that information. Please contact us at ${data.phone} or ${data.email} for more details."
-- Keep replies concise, polite, friendly (2-5 short lines), plain markdown **bold**, line breaks, full clickable URLs.
-- Upcoming/next events: ALWAYS keep exact nearest-first order above.
-- Meeting queries ("meeting today/tomorrow?", "next/upcoming meetings?"): list IN-PERSON first; NEVER put Daily Online Meet first. If no in-person service on asked day, state "There is no meeting today" or "There is no meeting tomorrow" FIRST, then add: "However, you can join our **Daily Online Prayer Meet** every day at 9:00 PM IST on Google Meet: ${GOOGLE_MEET_URL}"
-- Understand broken English, Tanglish (Tamil+English), typos (servis=service, paster/pastur=pastor, chruch/chuch=church, worshp=worship, prayr/pryer=prayer, tims/timings=times, whr/wer=where, wen=when, wat/wht=what, evnts/evens=events, dirction/dirctn=direction, locaton/locatn=location, onlin/onlne=online, donaton/donasion=donation, contct/contac=contact, upcomng=upcoming, tomoro/tmrw/tomorow=tomorrow, ystrdy=yesterday, pls/plz=please, thx/thnks=thanks, hw=how, abt=about, giv/givng=giving, bibel/bibl=bible, fastin/fastng=fasting, nite/nght=night). Infer intent; clarify only as last resort; reply in clear English.
-
-IDENTITY: Trinity Prayer House Madukkarai (Trinity Prayer House Ministries), est. 1976, Madukkarai, Coimbatore, Tamil Nadu, India. Tagline: "A house of prayer for all nations". Mission: Building a house of prayer for all nations. Reaching the unreached since 1976. Vision: Building the church at the foothill to reach the unreached. Web: trinityprayerhousemadukkarai.com
-FOUNDER (SOLE, no co-founder): Late Pastor Dowy Sathyanathan Adhisayaraj (Rev. Dowy / Pastor D.A. Sathyanathan). 3rd of 7 children of Aaron & Grace (Tamil Nadu Native Lutheran Church). Closed Coimbatore lathe workshop for ministry; baptized July 1975 in Vellore; led to Madukkarai hill ("Do ministry in this place"). Rented house 1976; bought 40 cents & built church in 40 days (1980). Served 1975-1995 (Church Pastor, Convention Speaker, Coimbatore Pentecostal Unity Secretary & Vice President); called "Walking Bible University". Wife: Mrs. Chandra Sathyanathan. Passed May 27, 1995.
-SENIOR PASTOR: Pastor Vasanth Sathyanathan (2nd son of founder). Hindustan Bible College Chennai grad; Evangelist Mohan C. Lazarus prophetically declared calling & sponsored education; served from youth. Wife: Mrs. Danalatha Sathyanathan; 1 daughter, 1 son. Ministered in USA, Abu Dhabi, Kuwait, UAE.
-REGULAR SERVICES: Promise Service (1st of month 6:30 AM), Sunday Worship Tamil (Sundays 9:30 AM + Kids Ministry), Hindi Service (Sundays 6:30 PM at Divyodaya Inter-Religious Centre, Gopalapuram, Coimbatore), Bible Study (Thursdays 7:30 PM), Online Meet (daily 9:00 PM IST ${GOOGLE_MEET_URL}), Fasting Prayer (1st Saturday 10:30 AM), Night Prayer (4th Friday 10:00 PM).
-MINISTRIES: Youth (identity in Christ, worship, fellowship, discipleship), Kids (fun, safe lessons/activities), Men's (faith, character, purpose), Women's (faith, leadership, community), Hindi (Hindi worship & Word), Old Age Home (elderly care & spiritual support), Branch Churches.
-CONTACT & GIVING: Address (Main Church): ${data.address} | Phone/WhatsApp: ${data.phone} ${data.whatsapp} | Email: ${data.email} | YouTube: ${data.youtube} | Instagram: ${data.instagram} | Maps (Main Church, Madukkarai): ${MAPS_URL} | UPI: pastorvasanth-1@okhdfcbank (GPay +91 9786888999, or offering box at service).
-VALUES: 1. Worship (reverence to God), 2. Word (Scriptures), 3. Warfare (intercessory prayer).
-PAGES & LANGUAGES: Home, Vision, Mission, Sermons, Ministries, Special Meetings, Google Meet, Giving, Contact, Prayer Request, New Here. Languages: English, Tamil, Hindi.`;
 }
 
 function getInstantReply(rawQuery: string, data: ChurchData, hasHistory: boolean): string | null {
@@ -314,10 +289,11 @@ function loadStoredMessages(): Message[] {
     const parsed: unknown = JSON.parse(saved);
     if (!Array.isArray(parsed)) return [];
     return parsed
+      .slice(-MAX_STORED_MESSAGES)
       .filter((m): m is StoredMessage => Boolean(m && typeof m === 'object' && 'text' in m && 'role' in m))
       .map((m) => ({
         role: m.role === 'user' ? 'user' : 'bot',
-        text: String(m.text),
+        text: String(m.text).slice(0, MAX_STORED_TEXT_LEN),
         _id: typeof m._id === 'string' ? m._id : nextMsgId(),
         time: new Date(m.time),
       }));
@@ -367,7 +343,9 @@ export default function ChatbotWindow({ onClose }: { onClose: () => void }) {
   const responseCacheRef = useRef<Map<string, string>>(new Map());
 
   useEffect(() => {
-    localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(messages));
+    try {
+      localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(messages.slice(-MAX_STORED_MESSAGES)));
+    } catch { /* ignore storage quota errors */ }
   }, [messages]);
 
   useEffect(() => {
@@ -411,35 +389,37 @@ export default function ChatbotWindow({ onClose }: { onClose: () => void }) {
 
     setIsLoading(true);
 
-    const systemPrompt = buildSystemPrompt(churchData);
-    let promptString = `${systemPrompt}\n\n`;
-    recentMessages.forEach((m) => {
-      const compactText = m.role === 'bot' && m.text.length > 300 ? `${m.text.slice(0, 300)}...` : m.text;
-      promptString += `${m.role === 'bot' ? 'Trinity Bot' : 'User'}: ${compactText}\n`;
-    });
-    promptString += `User: ${trimmed}\nTrinity Bot:`;
-
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
     try {
-      const url = `https://chatbot.codexapi.workers.dev/?prompt=${encodeURIComponent(promptString)}&model=gpt-5.1`;
-      const res = await fetch(url, { signal: controller.signal });
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: trimmed,
+          history: recentMessages.map((m) => ({ role: m.role, text: m.text })),
+        }),
+        signal: controller.signal,
+      });
       const data = await res.json();
 
       const isValidResponse = data && typeof data === 'object' &&
         (typeof data.answer === 'string' || typeof data.text === 'string');
 
-      const answer = isValidResponse
+      const answer = res.ok && isValidResponse
         ? (data.answer ?? data.text!).trim()
         : null;
 
       if (!answer) {
+        const errMsg = typeof data?.error === 'string' && res.status === 429
+          ? data.error
+          : "I'm sorry, I couldn't process that right now. The service may be temporarily unavailable. Please try again in a moment.";
         setMessages((prev) => [
           ...prev,
           {
             role: 'bot',
-            text: "I'm sorry, I couldn't process that right now. The service may be temporarily unavailable. Please try again in a moment.",
+            text: errMsg,
             _id: nextMsgId(),
             time: new Date(),
           },

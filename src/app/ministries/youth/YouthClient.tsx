@@ -133,7 +133,7 @@ export default function YouthMinistryPage() {
     <div className={styles.pageWrap}>
       <section className={`${styles.headerSection} mesh-editorial-header`}>
         <div className={styles.headerBg}>
-          <Image src="/youth_ministry_new.jpg" alt="Youth Ministry" fill priority fetchPriority="high" style={{ objectFit: 'cover' }} />
+          <Image src="/youth_ministry_new.jpg" alt="Youth Ministry" fill preload sizes="100vw" style={{ objectFit: 'cover' }} />
           <div className={styles.headerOverlay}></div>
         </div>
         <div className="container" style={{ position: 'relative', zIndex: 2 }}>

@@ -357,7 +357,8 @@
   background: var(--surface-alt);
 }
 
-.errorInput {
+.errorInput input,
+.errorInput textarea {
   border-color: #e53e3e !important;
 }
 

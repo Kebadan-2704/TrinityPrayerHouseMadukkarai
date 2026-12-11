@@ -2,6 +2,12 @@ const CHANNEL_ID = 'UCSkJ9TGwrQNb0CJdP4lwItw';
 const UPLOADS_PLAYLIST_ID = 'UUSkJ9TGwrQNb0CJdP4lwItw';
 const FETCH_TIMEOUT_MS = 8000;
 const MAX_FEED_BYTES = 512 * 1024;
+const YOUTUBE_VIDEO_ID_RE = /^[A-Za-z0-9_-]{6,20}$/;
+
+/** Validate YouTube video IDs strictly before interpolating into embed or thumbnail URLs. */
+export function isValidYouTubeVideoId(videoId: string): boolean {
+  return YOUTUBE_VIDEO_ID_RE.test(videoId);
+}
 
 export const FALLBACK_SERMON: Sermon = {
   videoId: 'dngkoXyTIFU',
@@ -145,7 +151,9 @@ function formatSermons(sermons: RawSermon[], liveReplayBufferHours: number): Ser
 
   return sermons
     .filter((sermon) => {
-      if (!sermon.videoId || seen.has(sermon.videoId)) return false;
+      if (!sermon.videoId || !isValidYouTubeVideoId(sermon.videoId) || seen.has(sermon.videoId)) {
+        return false;
+      }
       seen.add(sermon.videoId);
       return shouldShowSermon(sermon, liveReplayBufferHours);
     })
@@ -178,9 +186,9 @@ async function getYouTubeVideoDetails(apiKey: string, videoIds: string[]) {
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
 
-  if (!response.ok) {
-    throw new Error(`YouTube videos API ${response.status} ${response.statusText}`);
-  }
+    if (!response.ok) {
+      throw new Error(`YouTube videos API ${response.status} ${response.statusText}`);
+    }
 
   const data = (await response.json()) as YouTubeVideoResponse;
   const items = Array.isArray(data.items) ? data.items : [];

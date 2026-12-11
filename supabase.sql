@@ -83,17 +83,36 @@ END $$;
 
 -- ── 4. Performance & Lookup Indexes ──────────────────────────────────────────
 CREATE INDEX IF NOT EXISTS idx_contact_email           ON public.contact_submissions(email);
-CREATE INDEX IF NOT EXISTS idx_contact_status          ON public.contact_submissions(status);
+CREATE INDEX IF NOT EXISTS idx_contact_status_created  ON public.contact_submissions(status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_contact_created_at      ON public.contact_submissions(created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_prayer_status           ON public.prayer_requests(status);
+CREATE INDEX IF NOT EXISTS idx_prayer_status_created   ON public.prayer_requests(status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_prayer_created_at       ON public.prayer_requests(created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_newsletter_email        ON public.newsletter_subscribers(email);
+DROP INDEX IF EXISTS public.idx_newsletter_email;
 CREATE INDEX IF NOT EXISTS idx_newsletter_subscribed   ON public.newsletter_subscribers(subscribed_at DESC);
 CREATE INDEX IF NOT EXISTS idx_push_created_at         ON public.push_subscriptions(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_rate_limits_window      ON public.rate_limits(window_start);
 CREATE INDEX IF NOT EXISTS idx_security_events_created ON public.security_events(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_security_events_type_created ON public.security_events(event_type, created_at DESC);
 
--- ── 5. Atomic Rate-Limit Queue + 5% Stale-Row (>2h) Pruning ──────────────────
+-- ── 5. Audit Retention Pruning & Atomic Rate-Limit RPC ───────────────────────
+CREATE OR REPLACE FUNCTION public.prune_security_events(p_retention_days int DEFAULT 90)
+RETURNS int
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_deleted int := 0;
+BEGIN
+  DELETE FROM public.security_events
+  WHERE created_at < now() - make_interval(days => greatest(7, p_retention_days));
+  GET DIAGNOSTICS v_deleted = ROW_COUNT;
+  RETURN v_deleted;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.prune_security_events(int) FROM public, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.prune_security_events(int) TO service_role;
 CREATE OR REPLACE FUNCTION public.consume_rate_limit(
   p_key text,
   p_max int,

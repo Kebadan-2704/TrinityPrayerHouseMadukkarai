@@ -1,10 +1,13 @@
 'use client';
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
 import styles from './page.module.css';
 import StaggerIn, { StaggerItem } from '@/components/ui/StaggerIn';
 import ScrollReveal from '@/components/ui/ScrollReveal';
 import StaggeredText from '@/components/ui/StaggeredText';
 import { useLang } from '@/components/LangContext';
+
+const YouTubeEmbed = dynamic(() => import('@/components/ui/YouTubeEmbed'), { ssr: true });
 
 type Sermon = {
   videoId: string;
@@ -23,16 +26,14 @@ export default function SermonsClient({ latest, archive }: Props) {
 
   return (
     <>
-      {/* ── Featured latest sermon ────────────────────────────────────────── */}
+      {/* ── Featured latest sermon (click-to-load facade avoids eager YT cookies & JS) ── */}
       <section className={`${styles.featuredSection} pres-band-muted`}>
         <div className={`container ${styles.featuredGrid}`}>
           <ScrollReveal delay={100} variant="fadeLeft" className={styles.featuredVideo}>
-            <div className={`${styles.embedWrap} pres-card-static hover-lift`}>
-              <iframe
-                src={`https://www.youtube.com/embed/${latest.videoId}?rel=0&modestbranding=1&playsinline=1`}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-                title="Latest Sermon"
+            <div className="hover-lift">
+              <YouTubeEmbed
+                videoId={latest.videoId}
+                title={latest.displayTitle ?? latest.title ?? 'Latest Sermon'}
               />
             </div>
           </ScrollReveal>
@@ -78,9 +79,10 @@ export default function SermonsClient({ latest, archive }: Props) {
                       <Image
                         src={`https://img.youtube.com/vi/${sermon.videoId}/mqdefault.jpg`}
                         alt={title}
-                        priority={false}
+                        sizes="(max-width: 600px) 100vw, (max-width: 992px) 50vw, 33vw"
+                        loading="lazy"
+                        decoding="async"
                         fill
-                        unoptimized
                         className={styles.thumbImg}
                       />
                       <div className={styles.thumbOverlay} />

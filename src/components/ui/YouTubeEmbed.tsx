@@ -9,30 +9,35 @@ interface YouTubeEmbedProps {
   title?: string;
 }
 
+const YOUTUBE_VIDEO_ID_RE = /^[A-Za-z0-9_-]{6,20}$/;
+
 export default function YouTubeEmbed({ videoId, title = 'Video' }: YouTubeEmbedProps) {
   const [loaded, setLoaded] = useState(false);
+  const safeVideoId = YOUTUBE_VIDEO_ID_RE.test(videoId) ? videoId : 'dngkoXyTIFU';
 
   return (
     <div className={styles.wrap}>
       {loaded ? (
         <iframe
-          src={`https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1`}
+          src={`https://www.youtube-nocookie.com/embed/${safeVideoId}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen
           title={title}
         />
       ) : (
         <button
+          type="button"
           className={styles.facade}
           onClick={() => setLoaded(true)}
           aria-label={`Play ${title}`}
         >
           <Image
-            src={`https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`}
+            src={`https://img.youtube.com/vi/${safeVideoId}/maxresdefault.jpg`}
             alt={title}
             className={styles.thumb}
-            priority={false}
-            unoptimized
+            sizes="(max-width: 768px) 100vw, 600px"
+            loading="lazy"
+            decoding="async"
             fill
           />
           <div className={styles.overlay} />

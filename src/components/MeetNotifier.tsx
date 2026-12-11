@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { Video, X, Bell, BellRing } from 'lucide-react';
+import { toast } from 'sonner';
 
 function urlBase64ToUint8Array(base64String: string) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -129,7 +130,13 @@ export default function MeetNotifier() {
 
   const subscribeToPush = async () => {
     if (!('serviceWorker' in navigator && 'PushManager' in window)) {
-      alert('Push notifications are not supported in your browser.');
+      toast.error('Push notifications are not supported in your browser.');
+      return;
+    }
+
+    const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+    if (!vapidPublicKey) {
+      toast.error('Push notifications are currently unavailable.');
       return;
     }
 
@@ -146,7 +153,7 @@ export default function MeetNotifier() {
 
       const subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!),
+        applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
       });
 
       const res = await fetch('/api/push/subscribe', {
@@ -157,13 +164,13 @@ export default function MeetNotifier() {
 
       if (res.ok) {
         setIsSubscribed(true);
-        alert('You will now receive daily notifications when the meet starts!');
+        toast.success('You will now receive daily notifications when the meet starts!');
       } else {
         throw new Error('Failed to save subscription');
       }
     } catch (err) {
       console.error('Failed to subscribe:', err);
-      alert('Failed to enable notifications. Please ensure you have allowed permissions.');
+      toast.error('Failed to enable notifications. Please ensure permissions are allowed.');
     } finally {
       setIsSubscribing(false);
     }

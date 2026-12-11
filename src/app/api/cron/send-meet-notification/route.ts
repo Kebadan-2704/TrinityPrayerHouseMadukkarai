@@ -1,11 +1,16 @@
 import crypto from 'node:crypto';
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import webpush from 'web-push';
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
+import { getClientIpHash } from '@/lib/server/rateLimit';
+import { logSecurityEvent } from '@/lib/server/audit';
+import { createRequestId, logStructured } from '@/lib/server/logger';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 const PUSH_BATCH_SIZE = 25;
+const SUBSCRIPTIONS_PAGE_SIZE = 500;
 
 function verifyBearerSecret(authHeader: string | null, expectedSecret: string): boolean {
   if (!authHeader || !authHeader.startsWith('Bearer ')) return false;
@@ -26,13 +31,19 @@ function configureWebPush(): boolean {
 }
 
 export async function GET(request: Request) {
+  const startedAt = Date.now();
+  const requestId = createRequestId();
+  const ipHash = getClientIpHash(request);
+
   const expectedSecret = process.env.CRON_SECRET;
   if (!expectedSecret) {
-    console.error('CRON_SECRET is not configured');
+    logStructured('error', { event: 'cron_secret_missing', route: '/api/cron/send-meet-notification', requestId, status: 500 });
     return new Response('Server misconfigured - CRON_SECRET not set', { status: 500 });
   }
 
   if (!verifyBearerSecret(request.headers.get('authorization'), expectedSecret)) {
+    after(() => logSecurityEvent('cron_unauthorized', ipHash));
+    logStructured('warn', { event: 'cron_unauthorized', route: '/api/cron/send-meet-notification', requestId, ipHash, status: 401 });
     return new Response('Unauthorized', { status: 401 });
   }
 
@@ -46,50 +57,71 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Web push is not configured' }, { status: 500 });
     }
 
-    const { data: subscriptions, error } = await supabase
-      .from('push_subscriptions')
-      .select('id, endpoint, p256dh, auth');
-
-    if (error) {
-      console.error('Failed to fetch subscriptions:', error);
-      return NextResponse.json({ error: 'Database error' }, { status: 500 });
-    }
-
-    if (!subscriptions || subscriptions.length === 0) {
-      return NextResponse.json({ success: true, message: 'No subscriptions found' });
-    }
-
     const payload = JSON.stringify({
       title: 'Trinity Prayer House',
       body: 'We will be having a meet in 10 minutes. Join us!',
       url: '/online-meet',
     });
 
+    let totalSent = 0;
+    let totalFailed = 0;
     const expiredIds: string[] = [];
+    let offset = 0;
 
-    for (let i = 0; i < subscriptions.length; i += PUSH_BATCH_SIZE) {
-      const batch = subscriptions.slice(i, i + PUSH_BATCH_SIZE);
-      await Promise.all(
-        batch.map(async (sub: { id: string; endpoint: string; p256dh: string; auth: string }) => {
-          const pushSubscription = {
-            endpoint: sub.endpoint,
-            keys: { p256dh: sub.p256dh, auth: sub.auth },
-          };
+    while (true) {
+      const { data: page, error } = await supabase
+        .from('push_subscriptions')
+        .select('id, endpoint, p256dh, auth')
+        .order('id', { ascending: true })
+        .range(offset, offset + SUBSCRIPTIONS_PAGE_SIZE - 1);
 
-          try {
-            await webpush.sendNotification(pushSubscription, payload);
-          } catch (err: unknown) {
-            if (typeof err === 'object' && err !== null && 'statusCode' in err) {
-              const statusCode = (err as { statusCode: number }).statusCode;
-              if (statusCode === 404 || statusCode === 410) {
-                expiredIds.push(sub.id);
-                return;
+      if (error) {
+        logStructured('error', {
+          event: 'cron_db_fetch_failed',
+          route: '/api/cron/send-meet-notification',
+          requestId,
+          status: 500,
+          code: error.code || 'DB_ERROR',
+        });
+        return NextResponse.json({ error: 'Database error' }, { status: 500 });
+      }
+
+      if (!page || page.length === 0) break;
+
+      for (let i = 0; i < page.length; i += PUSH_BATCH_SIZE) {
+        const batch = page.slice(i, i + PUSH_BATCH_SIZE);
+        await Promise.all(
+          batch.map(async (sub: { id: string; endpoint: string; p256dh: string; auth: string }) => {
+            const pushSubscription = {
+              endpoint: sub.endpoint,
+              keys: { p256dh: sub.p256dh, auth: sub.auth },
+            };
+
+            try {
+              await webpush.sendNotification(pushSubscription, payload);
+              totalSent += 1;
+            } catch (err: unknown) {
+              if (typeof err === 'object' && err !== null && 'statusCode' in err) {
+                const statusCode = (err as { statusCode: number }).statusCode;
+                if (statusCode === 404 || statusCode === 410) {
+                  expiredIds.push(sub.id);
+                  return;
+                }
               }
+              totalFailed += 1;
+              logStructured('warn', {
+                event: 'cron_push_delivery_failed',
+                route: '/api/cron/send-meet-notification',
+                requestId,
+                meta: { subId: sub.id },
+              });
             }
-            console.error('Failed to send push to subscription:', sub.id, err);
-          }
-        })
-      );
+          })
+        );
+      }
+
+      if (page.length < SUBSCRIPTIONS_PAGE_SIZE) break;
+      offset += SUBSCRIPTIONS_PAGE_SIZE;
     }
 
     if (expiredIds.length > 0) {
@@ -97,16 +129,52 @@ export async function GET(request: Request) {
         .from('push_subscriptions')
         .delete()
         .in('id', expiredIds);
-      if (delErr) console.error('Failed to prune expired push subscriptions:', delErr);
+      if (delErr) {
+        logStructured('warn', {
+          event: 'cron_prune_expired_failed',
+          route: '/api/cron/send-meet-notification',
+          requestId,
+          code: delErr.code || 'DB_ERROR',
+        });
+      }
     }
+
+    // Best-effort retention cleanup for audit logs older than 90 days (no-op if RPC not yet applied)
+    after(async () => {
+      try {
+        await supabase.rpc('prune_security_events', { p_retention_days: 90 });
+      } catch { /* ignore if migration not yet run */ }
+      await logSecurityEvent('cron_push_broadcast', null, {
+        sent: totalSent,
+        failed: totalFailed,
+        pruned: expiredIds.length,
+      });
+    });
+
+    logStructured('info', {
+      event: 'cron_push_completed',
+      route: '/api/cron/send-meet-notification',
+      requestId,
+      status: 200,
+      durationMs: Date.now() - startedAt,
+      meta: { sent: totalSent, failed: totalFailed, pruned: expiredIds.length },
+    });
 
     return NextResponse.json({
       success: true,
-      count: subscriptions.length,
+      count: totalSent,
+      failed: totalFailed,
       pruned: expiredIds.length,
     });
-  } catch (error) {
-    console.error('Cron Error:', error);
+  } catch (err) {
+    logStructured('error', {
+      event: 'cron_unhandled_error',
+      route: '/api/cron/send-meet-notification',
+      requestId,
+      status: 500,
+      durationMs: Date.now() - startedAt,
+      code: err instanceof Error ? err.name : 'CRON_ERROR',
+    });
     return NextResponse.json({ error: 'Server error' }, { status: 500 });
   }
 }

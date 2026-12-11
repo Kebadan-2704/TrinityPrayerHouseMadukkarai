@@ -49,7 +49,7 @@ export default async function Sermons() {
         {/* Hero header */}
         <section className={`${styles.headerSection} mesh-editorial-header`}>
           <div className={styles.headerBg}>
-            <Image src="/slide-4.jpg" alt="Sermons and worship" fill style={{ objectFit: 'cover' }} preload />
+            <Image src="/slide-4.jpg" alt="Sermons and worship" fill sizes="100vw" style={{ objectFit: 'cover' }} preload />
             <div className={styles.headerOverlay} />
           </div>
           <div className="container" style={{ position: 'relative', zIndex: 2 }}>

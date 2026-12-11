@@ -1,4 +1,4 @@
-/* Fonts loaded via <link rel="preload"> in layout.tsx — no render-blocking @import */
+/* Fonts loaded via next/font/google in layout.tsx — zero render-blocking external @import */
 
 /* ===== Design tokens: sanctuary indigo + liturgical gold ===== */
 :root {
@@ -438,9 +438,4 @@ img { display: block; max-width: 100%; }
 .pageWrap [style*="opacity: 0"],
 .pageWrap [style*="opacity:0"] {
   animation: forceVisible 0s 1.5s both;
-}
-
-/* ===== Hide splash screen on repeat visits via inline script class ===== */
-.skip-splash #splash-screen {
-  display: none !important;
 }

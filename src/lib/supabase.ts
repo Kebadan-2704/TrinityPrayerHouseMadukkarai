@@ -1,5 +1,9 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
+if (typeof window !== 'undefined') {
+  throw new Error('supabase client is server-only under zero-anon RLS');
+}
+
 let supabase: SupabaseClient | null = null;
 
 export function getSupabase() {

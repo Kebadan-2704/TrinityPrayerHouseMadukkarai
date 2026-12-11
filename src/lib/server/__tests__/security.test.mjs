@@ -29,6 +29,8 @@ const { validateContactInput, validatePushSubscription } = await import('../vali
 const { verifySameOrigin } = await import('../origin.ts');
 const { getClientIpHash } = await import('../rateLimit.ts');
 const { readBoundedJson } = await import('../request.ts');
+const { isValidYouTubeVideoId } = await import('../../sermons.ts');
+const { buildServerChatPrompt } = await import('../chatPrompt.ts');
 
 describe('Security & Photo Audit Remediation', () => {
   it('blocks ReDoS on pathological email strings in <20ms (#7)', () => {
@@ -133,13 +135,36 @@ describe('Security & Photo Audit Remediation', () => {
     assert.notEqual(getClientIpHash(vercelIp1), getClientIpHash(vercelIp2));
   });
 
-  it('rejects oversized request JSON payloads before parsing (#1, #9)', async () => {
+  it('rejects oversized request JSON payloads and non-JSON content types (#1, #9)', async () => {
     const bigReq = new Request('https://trinityprayerhouse.com/api/contact', {
       method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ firstName: 'A', email: 'a@b.com', message: 'x'.repeat(20000) }),
     });
     const outcome = await readBoundedJson(bigReq, 16 * 1024);
     assert.equal(outcome.ok, false);
     if (!outcome.ok) assert.equal(outcome.status, 413);
+
+    const formReq = new Request('https://trinityprayerhouse.com/api/contact', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ firstName: 'A', email: 'a@b.com', message: 'Hi' }),
+    });
+    const formOutcome = await readBoundedJson(formReq, 16 * 1024);
+    assert.equal(formOutcome.ok, false);
+    if (!formOutcome.ok) assert.equal(formOutcome.status, 415);
+  });
+
+  it('validates YouTube video IDs strictly and constructs bounded server chat prompts', () => {
+    assert.equal(isValidYouTubeVideoId('dngkoXyTIFU'), true);
+    assert.equal(isValidYouTubeVideoId('../evil?x=1'), false);
+    assert.equal(isValidYouTubeVideoId('<script>'), false);
+
+    const prompt = buildServerChatPrompt('Sunday service time?', [
+      { role: 'user', text: 'Hello' },
+      { role: 'bot', text: 'Welcome to Trinity Prayer House!' },
+    ]);
+    assert.ok(prompt.includes('Trinity Bot for Trinity Prayer House Madukkarai'));
+    assert.ok(prompt.includes('User: Sunday service time?'));
   });
 });

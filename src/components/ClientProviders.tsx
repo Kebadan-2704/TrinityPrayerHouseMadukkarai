@@ -8,11 +8,12 @@ import Navbar from './Navbar';
 import Footer from './Footer';
 import WhatsAppButton from './ui/WhatsAppButton';
 import BackToTop from './ui/BackToTop';
-import { Toaster } from 'sonner';
 
-// Lazy-load heavy/decorative components that aren't needed at first paint
+// Lazy-load non-critical/deferred UI after initial hydration
 const Chatbot = dynamic(() => import('./Chatbot'), { ssr: false });
 const MeetNotifier = dynamic(() => import('./MeetNotifier'), { ssr: false });
+const DailyVerse = dynamic(() => import('./ui/DailyVerse'), { ssr: false });
+const Toaster = dynamic(() => import('sonner').then((mod) => mod.Toaster), { ssr: false });
 
 export default function ClientProviders({ children }: { children: ReactNode }) {
   return (
@@ -25,6 +26,7 @@ export default function ClientProviders({ children }: { children: ReactNode }) {
       <Footer />
       <WhatsAppButton />
       <BackToTop />
+      <DailyVerse />
       <Chatbot />
     </LangProvider>
   );

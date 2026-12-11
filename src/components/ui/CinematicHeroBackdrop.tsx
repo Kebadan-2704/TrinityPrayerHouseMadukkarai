@@ -74,8 +74,8 @@ export default function CinematicHeroBackdrop({ onVideoActive, images }: Props) 
               fill
               style={{ objectFit: 'cover' }}
               sizes="100vw"
-              priority={isFirstImageSlide}
-              fetchPriority={isFirstImageSlide ? 'high' : 'low'}
+              preload={isFirstImageSlide}
+              loading={isFirstImageSlide ? undefined : 'lazy'}
               placeholder={hasStaticBlur ? 'blur' : 'empty'}
               decoding={isFirstImageSlide ? 'sync' : 'async'}
               aria-hidden

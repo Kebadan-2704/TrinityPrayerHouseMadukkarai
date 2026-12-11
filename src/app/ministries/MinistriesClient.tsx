@@ -26,6 +26,7 @@ export default function Ministries() {
             src="/youth.jpg"
             alt="Youth Ministry header"
             fill
+            preload
             sizes="100vw"
             style={{
               objectFit: 'cover',
@@ -53,7 +54,7 @@ export default function Ministries() {
                 <Link href={`/ministries/${min.id}`} className={`${styles.ministryCardLink} hover-lift shine-frame`}>
                   <article className={styles.ministryCard}>
                     <div className={styles.cardImageWrap}>
-                      <Image src={min.image} alt={min.title} fill sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw" style={{ objectFit: 'cover' }} />
+                      <Image src={min.image} alt={min.title} fill loading="lazy" decoding="async" sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw" style={{ objectFit: 'cover' }} />
                       <div className={styles.cardImageOverlay} />
                     </div>
                     <div className={styles.cardContent}>
