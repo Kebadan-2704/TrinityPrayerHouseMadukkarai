@@ -30,7 +30,8 @@ const { serializeJsonLd } = await import('../../jsonLd.ts');
 const { cleanSuggestionText, normalizeChatQuery, safeMarkdownUrlTransform } = await import('../../chatbotUtils.ts');
 const { validateContactInput, validatePushSubscription } = await import('../validation.ts');
 const { verifySameOrigin } = await import('../origin.ts');
-const { getClientIpHash } = await import('../rateLimit.ts');
+const { getClientIpHash, checkRateLimits } = await import('../rateLimit.ts');
+const { logStructured } = await import('../logger.ts');
 const { readBoundedJson } = await import('../request.ts');
 const { isValidYouTubeVideoId } = await import('../../sermons.ts');
 const { buildServerChatPrompt } = await import('../chatPrompt.ts');
@@ -258,5 +259,52 @@ describe('Security & Photo Audit Remediation', () => {
     assert.equal(monParts.hours, 20);
     assert.equal(monParts.minutes, 50);
     assert.equal(isDailyMeetBannerActive(monParts), true);
+  });
+
+  it('rejects non-IP forwarded headers, batches rate limits, and scrubs structured logs', async () => {
+    const nonIpReq = new Request('https://trinityprayerhouse.com/api/contact', {
+      headers: { 'x-vercel-forwarded-for': 'not-an-ip;drop-table' },
+    });
+    const fallbackReq = new Request('https://trinityprayerhouse.com/api/contact');
+    assert.equal(getClientIpHash(nonIpReq), getClientIpHash(fallbackReq));
+
+    const testKeyA = `test:ip:${Date.now()}`;
+    const testKeyB = `test:global:${Date.now()}`;
+    const firstPass = await checkRateLimits([
+      { key: testKeyA, max: 1, windowSeconds: 60 },
+      { key: testKeyB, max: 5, windowSeconds: 60 },
+    ]);
+    assert.equal(firstPass.length, 2);
+    assert.equal(firstPass[0].allowed, true);
+    assert.equal(firstPass[1].allowed, true);
+
+    const secondPass = await checkRateLimits([
+      { key: testKeyA, max: 1, windowSeconds: 60 },
+      { key: testKeyB, max: 5, windowSeconds: 60 },
+    ]);
+    assert.equal(secondPass.length, 1);
+    assert.equal(secondPass[0].allowed, false);
+
+    const origLog = console.log;
+    let captured = '';
+    console.log = (msg) => {
+      captured = String(msg);
+    };
+    try {
+      logStructured('info', {
+        event: 'test_scrub\x1B[31m\nforged',
+        meta: {
+          email: 'user@example.com',
+          detail: 'Bearer super-secret-token postgres://u:p@host/db',
+        },
+      });
+    } finally {
+      console.log = origLog;
+    }
+    const parsedLog = JSON.parse(captured);
+    assert.equal(parsedLog.event, 'test_scrub forged');
+    assert.equal(parsedLog.meta.email, '[REDACTED]');
+    assert.equal(parsedLog.meta.detail.includes('super-secret-token'), false);
+    assert.equal(parsedLog.meta.detail.includes('postgres://'), false);
   });
 });

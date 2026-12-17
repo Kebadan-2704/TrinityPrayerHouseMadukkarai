@@ -23,6 +23,9 @@ jobs:
           if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
             echo "Skipping backup: configure SUPABASE_DB_URL and BACKUP_PASSPHRASE repo secrets to enable automated encrypted backups."
+          elif [ "${#BACKUP_PASSPHRASE}" -lt 24 ]; then
+            echo "ERROR: BACKUP_PASSPHRASE must be at least 24 characters." >&2
+            exit 1
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
@@ -33,22 +36,64 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y postgresql-client gnupg
 
-      - name: Dump and encrypt public schema
+      - name: Dump, verify, encrypt, and sign public schema
         if: steps.check.outputs.ready == 'true'
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
+          set -euo pipefail
+          umask 077
           STAMP=$(date -u +%Y-%m-%d_%H-%M-%S)
-          pg_dump "$SUPABASE_DB_URL" --schema=public --no-owner --no-acl --format=custom --file="tph-backup-${STAMP}.dump"
-          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase-fd 0 --output "tph-backup-${STAMP}.dump.gpg" "tph-backup-${STAMP}.dump"
-          rm -f "tph-backup-${STAMP}.dump"
+          WORK_DIR=$(mktemp -d)
+          trap 'rm -rf "$WORK_DIR"' EXIT
+
+          # Parse SUPABASE_DB_URL via Node without exposing credentials on CLI argv
+          eval "$(node -e '
+            const u = new URL(process.env.SUPABASE_DB_URL);
+            const esc = (s) => JSON.stringify(decodeURIComponent(s || ""));
+            console.log("export PGHOST=" + esc(u.hostname));
+            console.log("export PGPORT=" + esc(u.port || "5432"));
+            console.log("export PGUSER=" + esc(u.username));
+            console.log("export PGPASSWORD=" + esc(u.password));
+            console.log("export PGDATABASE=" + esc((u.pathname || "/postgres").replace(/^\//, "")));
+            console.log("export PGSSLMODE=require");
+          ')"
+          echo "::add-mask::$PGPASSWORD"
+
+          DUMP_FILE="${WORK_DIR}/tph-backup-${STAMP}.dump"
+          OUT_ENC="tph-backup-${STAMP}.dump.gpg"
+          OUT_HMAC="tph-backup-${STAMP}.dump.gpg.hmac"
+
+          pg_dump --schema=public --no-owner --no-acl --format=custom --file="$DUMP_FILE"
+          pg_restore --list "$DUMP_FILE" > /dev/null
+
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --symmetric --cipher-algo AES256 --s2k-mode 3 --s2k-digest-algo SHA512 --s2k-count 65011712 --passphrase-fd 0 --output "$OUT_ENC" "$DUMP_FILE"
+          shred -u "$DUMP_FILE" 2>/dev/null || rm -f "$DUMP_FILE"
+
+          # Verify round-trip decryption & archive TOC before upload
+          VERIFY_DUMP="${WORK_DIR}/verify.dump"
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --decrypt --passphrase-fd 0 --output "$VERIFY_DUMP" "$OUT_ENC"
+          pg_restore --list "$VERIFY_DUMP" > /dev/null
+          shred -u "$VERIFY_DUMP" 2>/dev/null || rm -f "$VERIFY_DUMP"
+
+          # HKDF-SHA256 + HMAC-SHA256 integrity tag
+          node -e '
+            const fs = require("node:fs");
+            const crypto = require("node:crypto");
+            const key = crypto.hkdfSync("sha256", Buffer.from(process.env.BACKUP_PASSPHRASE, "utf8"), Buffer.alloc(0), Buffer.from("tph-backup-hmac-v1"), 32);
+            const h = crypto.createHmac("sha256", key);
+            h.update(fs.readFileSync(process.argv[1]));
+            fs.writeFileSync(process.argv[2], h.digest("hex") + "\n");
+          ' "$OUT_ENC" "$OUT_HMAC"
 
       - name: Upload encrypted backup artifact (30-day retention)
         if: steps.check.outputs.ready == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: encrypted-db-backup-${{ github.run_id }}
-          path: tph-backup-*.dump.gpg
+          path: |
+            tph-backup-*.dump.gpg
+            tph-backup-*.dump.gpg.hmac
           retention-days: 30
           if-no-files-found: error
