@@ -14,9 +14,6 @@
 .featuredGrid { display: grid; grid-template-columns: 1fr; gap: 2rem; align-items: center; }
 @media (min-width: 992px) { .featuredGrid { grid-template-columns: 1.4fr 1fr; gap: 4rem; } }
 
-.embedWrap { position: relative; padding-bottom: 56.25%; height: 0; border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow-lg); }
-.embedWrap iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; }
-
 .featuredInfo h2 { font-size: clamp(1.5rem, 3vw, 2.2rem); margin-bottom: 0.6rem; }
 .featuredDate { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; margin-bottom: 1rem; }
 .featuredDesc { color: var(--text-body); line-height: 1.7; margin-bottom: 1.5rem; font-size: 0.92rem; }
@@ -31,14 +28,6 @@
 @media (min-width: 768px) { .filterWrap { margin-bottom: 3rem; } }
 .archiveTitle { font-size: clamp(1.8rem, 4vw, 2.8rem); margin-bottom: 1.5rem; }
 .archiveTitle i { color: var(--accent); }
-
-.filterBtns { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-.filterBtn { padding: 0.5rem 1.1rem; border-radius: var(--radius-pill); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; border: 1px solid var(--border); background: var(--surface-alt); color: var(--text-body); transition: all 0.25s ease; -webkit-tap-highlight-color: transparent; }
-@media (min-width: 768px) { .filterBtn { padding: 0.6rem 1.4rem; font-size: 0.75rem; } }
-.filterBtn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-@media (hover: hover) {
-  .filterBtn:hover:not(.active) { border-color: var(--primary); }
-}
 
 .sermonGrid { display: grid; grid-template-columns: 1fr; gap: 1.25rem; }
 @media (min-width: 600px) { .sermonGrid { grid-template-columns: repeat(2, 1fr); gap: 1.5rem; } }
@@ -68,7 +57,7 @@
 @media (min-width: 768px) { .scTitle { font-size: 1.1rem; } }
 .scDate { font-size: 0.78rem; color: var(--text-muted); }
 
-/* Card footer row: date + WhatsApp share */
+/* Card footer row: date */
 .scFooter {
   display: flex;
   align-items: center;
@@ -76,45 +65,6 @@
   gap: 0.5rem;
   margin-top: 0.1rem;
 }
-
-.waShare {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: #25D366;
-  text-decoration: none;
-  padding: 0.3rem 0.65rem;
-  border-radius: var(--radius-pill);
-  border: 1px solid rgba(37, 211, 102, 0.3);
-  background: rgba(37, 211, 102, 0.07);
-  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-  flex-shrink: 0;
-  -webkit-tap-highlight-color: transparent;
-}
-@media (hover: hover) {
-  .waShare:hover {
-    background: #25D366;
-    color: #fff;
-    border-color: #25D366;
-  }
-}
-
-.modalOverlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15,15,30,0.96); backdrop-filter: blur(12px); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 1rem; animation: modalFadeIn 0.3s ease; }
-@keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
-.modalContent { position: relative; width: 100%; max-width: 900px; background: #000; border-radius: var(--radius-md); overflow: visible; box-shadow: 0 30px 60px rgba(0,0,0,0.5); animation: modalScaleUp 0.35s var(--ease-out); }
-@keyframes modalScaleUp { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
-.closeBtn { position: absolute; top: -44px; right: 4px; color: #fff; font-size: 2rem; cursor: pointer; background: none; border: none; transition: color 0.2s; padding: 0.75rem; min-width: 48px; min-height: 48px; display: flex; align-items: center; justify-content: center; z-index: 10; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-@media (max-width: 767px) {
-  .closeBtn { top: 8px; right: 8px; background: rgba(0,0,0,0.7); border-radius: 50%; width: 44px; height: 44px; font-size: 1.6rem; }
-}
-@media (hover: hover) {
-  .closeBtn:hover { color: var(--accent); }
-}
-.videoWrapper { position: relative; padding-bottom: 56.25%; height: 0; border-radius: var(--radius-md); overflow: hidden; }
-.videoWrapper iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; }
 
 .moreSermonBtn { display: inline-flex; align-items: center; gap: 0.65rem; padding: 0.85rem 2rem; background: var(--primary); color: #fff; border-radius: var(--radius-pill); font-family: var(--font-sans); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; text-decoration: none; transition: gap 0.3s ease, background 0.3s ease, box-shadow 0.3s ease, transform 0.2s ease; box-shadow: 0 4px 20px rgba(0,0,0,0.25); border: 1.5px solid var(--accent); }
 .moreSermonBtn svg { flex-shrink: 0; transition: transform 0.3s ease; }
@@ -162,12 +112,6 @@
 }
 .moreSermonBtn:active svg {
   transform: translateX(4px);
-}
-
-/* Featured video wrapper: subtle press on tap */
-.embedWrap:active {
-  transform: scale(0.985);
-  transition: transform 0.2s var(--ease-out);
 }
 
 /* ── Skeleton loading ─────────────────────────────────────────────────────── */

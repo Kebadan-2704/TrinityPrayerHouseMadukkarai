@@ -11,26 +11,12 @@
 .giveGrid { display: grid; grid-template-columns: 1fr; gap: 2rem; max-width: 1100px; margin: -3rem auto 0; position: relative; z-index: 10; align-items: start; }
 @media (min-width: 992px) { .giveGrid { grid-template-columns: 1.2fr 1fr; gap: 2.5rem; } }
 
-.primaryGiveCard, .secondaryCard { background: var(--surface-alt); border-radius: var(--radius-lg); padding: 2.5rem; box-shadow: var(--shadow-md); border: 1px solid var(--border); }
-@media (max-width: 600px) { .primaryGiveCard, .secondaryCard { padding: 1.5rem; } }
-.secondaryMethods { display: flex; flex-direction: column; gap: 1.5rem; }
-.secondaryCard { padding: 2rem; }
+.secondaryCard { background: var(--surface-alt); border-radius: var(--radius-lg); padding: 2rem; box-shadow: var(--shadow-md); border: 1px solid var(--border); }
 
 .cardHeader { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 1.25rem; }
-.cardHeader h2 { font-size: 1.5rem; margin: 0; }
-.cardHeader h3 { font-size: 1.15rem; margin: 0; }
-.cardHeader h2, .cardHeader h3 { min-width: 0; overflow-wrap: anywhere; }
-.cardDesc { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 2rem; line-height: 1.6; }
-
-.accountDetails { background: var(--surface); border-radius: var(--radius-md); padding: 1.5rem; border: 1px solid var(--border); }
-.detailRow { display: flex; justify-content: space-between; align-items: center; padding: 0.8rem 0; border-bottom: 1px solid var(--border-light); }
-.detailRow:first-child { padding-top: 0; } .detailRow:last-child { padding-bottom: 0; border-bottom: none; }
-.detailRow span { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
-.detailRow strong { font-family: 'Inter', sans-serif; font-size: 0.95rem; color: var(--text-body); text-align: right; }
-@media (max-width: 600px) { .detailRow { flex-direction: column; align-items: flex-start; gap: 0.3rem; } .detailRow strong { text-align: left; } }
+.cardHeader h3 { font-size: 1.15rem; margin: 0; min-width: 0; overflow-wrap: anywhere; }
 
 .upiNumber { font-family: 'EB Garamond', serif; font-size: 2rem; color: var(--text-primary); margin: 0.6rem 0 0; line-height: 1; text-align: center; }
-.subNote { font-size: 0.75rem; color: var(--text-muted); font-style: italic; }
 
 .qrWrap { display: flex; justify-content: center; margin: 1.25rem 0 0.75rem; }
 .qrImage { border-radius: var(--radius-md); border: 4px solid var(--border); box-shadow: var(--shadow-sm); display: block; }
@@ -39,10 +25,6 @@
 @media (max-width: 600px) {
   .cardHeader {
     align-items: flex-start;
-  }
-
-  .accountDetails {
-    padding: 1rem;
   }
 
   .secondaryCard {

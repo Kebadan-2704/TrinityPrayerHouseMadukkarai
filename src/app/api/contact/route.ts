@@ -2,7 +2,7 @@ import { after, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 import { verifySameOrigin } from '@/lib/server/origin';
 import { readBoundedJson } from '@/lib/server/request';
-import { checkMemoryRateLimit, checkRateLimit, getClientIpHash } from '@/lib/server/rateLimit';
+import { checkMemoryRateLimit, checkRateLimits, getClientIpHash } from '@/lib/server/rateLimit';
 import { validateContactInput } from '@/lib/server/validation';
 import { sendContactEmail } from '@/lib/server/contactMail';
 import { logSecurityEvent } from '@/lib/server/audit';
@@ -32,16 +32,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const limit = await checkRateLimit(`contact:${ipHash}`, 5, 900);
-  if (!limit.allowed) {
-    after(() => logSecurityEvent('contact_rate_limited', ipHash));
-    logStructured('warn', { event: 'contact_rate_limited', route: '/api/contact', requestId, ipHash, status: 429 });
-    return NextResponse.json(
-      { error: 'Too many messages sent. Please wait before trying again.' },
-      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } }
-    );
-  }
-
   const bodyOutcome = await readBoundedJson(request, 16 * 1024);
   if (!bodyOutcome.ok) {
     return NextResponse.json({ error: bodyOutcome.error }, { status: bodyOutcome.status });
@@ -58,47 +48,77 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true }, { status: 200 });
   }
 
-  const { firstName, lastName, email, phone, message } = parsed.data;
-
-  // Enforce zero-anon RLS consistently via server-only service_role client
-  const supabaseAdmin = getSupabaseAdmin();
-  if (supabaseAdmin) {
-    const { error: dbError } = await supabaseAdmin
-      .from('contact_submissions')
-      .insert({
-        first_name: firstName,
-        last_name: lastName,
-        email,
-        phone,
-        subject: 'General Enquiry',
-        message,
-        status: 'new',
-      });
-
-    if (dbError) {
-      logStructured('error', {
-        event: 'contact_db_insert_failed',
-        route: '/api/contact',
-        requestId,
-        ipHash,
-        code: dbError.code || 'DB_ERROR',
-      });
-    }
-  } else {
+  const ipKey = `contact:${ipHash}`;
+  const limits = await checkRateLimits([
+    { key: ipKey, max: 5, windowSeconds: 900 },
+    { key: 'global:contact', max: 60, windowSeconds: 3600 },
+  ]);
+  const blocked = limits.find((r) => !r.allowed);
+  if (blocked) {
+    const isGlobal = blocked.key === 'global:contact';
+    after(() => logSecurityEvent(isGlobal ? 'contact_global_limited' : 'contact_rate_limited', ipHash));
     logStructured('warn', {
-      event: 'contact_db_skipped_unconfigured',
+      event: isGlobal ? 'contact_global_limited' : 'contact_rate_limited',
       route: '/api/contact',
       requestId,
+      ipHash,
+      status: 429,
     });
+    return NextResponse.json(
+      {
+        error: isGlobal
+          ? 'Contact service is temporarily busy. Please email trinityprayerhouse.mdk@gmail.com or call +91 9786888999.'
+          : 'Too many messages sent. Please wait before trying again.',
+      },
+      { status: 429, headers: { 'Retry-After': String(blocked.retryAfterSeconds) } }
+    );
   }
 
-  const mailOutcome = await sendContactEmail({
-    firstName,
-    lastName,
-    email,
-    phone,
-    message,
-  });
+  const { firstName, lastName, email, phone, message } = parsed.data;
+
+  // Enforce zero-anon RLS consistently via server-only service_role client, concurrent with SMTP delivery
+  const supabaseAdmin = getSupabaseAdmin();
+  const dbInsertPromise = supabaseAdmin
+    ? supabaseAdmin
+        .from('contact_submissions')
+        .insert({
+          first_name: firstName,
+          last_name: lastName,
+          email,
+          phone,
+          subject: 'General Enquiry',
+          message,
+          status: 'new',
+        })
+        .then(({ error: dbError }) => {
+          if (dbError) {
+            logStructured('error', {
+              event: 'contact_db_insert_failed',
+              route: '/api/contact',
+              requestId,
+              ipHash,
+              code: dbError.code || 'DB_ERROR',
+            });
+          }
+        })
+    : Promise.resolve().then(() => {
+        logStructured('warn', {
+          event: 'contact_db_skipped_unconfigured',
+          route: '/api/contact',
+          requestId,
+        });
+      });
+
+  const [, mailOutcome] = await Promise.all([
+    dbInsertPromise,
+    sendContactEmail({
+      firstName,
+      lastName,
+      email,
+      phone,
+      message,
+    }),
+  ]);
 
   if (!mailOutcome.ok) {
     after(() =>

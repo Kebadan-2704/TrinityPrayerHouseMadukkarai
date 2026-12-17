@@ -43,7 +43,6 @@
 *, *::before, *::after { box-sizing: border-box; padding: 0; margin: 0; }
 
 html {
-  scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -195,25 +194,7 @@ section[id], [id] {
 .text-accent { color: var(--accent) !important; }
 .text-center { text-align: center; }
 
-/* ===== Motion primitives (CSS fallback) ===== */
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(28px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes shimmer {
-  0% { background-position: 200% center; }
-  100% { background-position: -200% center; }
-}
-
-.animate-fade-in { animation: fadeInUp 1s var(--ease-out) forwards; }
-.animate-fade-in-delay { animation: fadeInUp 1s var(--ease-out) 0.3s forwards; opacity: 0; }
-
+/* ===== Typography & Selection ===== */
 ::selection {
   background-color: var(--accent);
   color: var(--primary-deep);
@@ -316,32 +297,7 @@ img { display: block; max-width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .btn-primary::after { display: none; }
-  .animate-fade-in, .animate-fade-in-delay { animation: none; opacity: 1; }
 }
-
-@keyframes pageIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.glow-hover { position: relative; }
-.glow-hover::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 80%;
-  height: 80%;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
-  transform: translate(-50%, -50%);
-  opacity: 0;
-  transition: opacity 0.5s ease;
-  pointer-events: none;
-}
-.glow-hover:hover::after { opacity: 1; }
-
-/* Custom Cursor removed for performance */
 
 /* ===== Page transition — GPU-composited transform/opacity only (zero blur offscreen textures) ===== */
 @keyframes pageReveal {
@@ -356,15 +312,15 @@ img { display: block; max-width: 100%; }
 /* ===== Zero-JS-overhead Compositor Scroll Reveal & Stagger ===== */
 .tph-reveal {
   opacity: 0;
-  transition: opacity 0.52s var(--ease-out), transform 0.58s var(--ease-out);
+  transition: opacity 0.28s var(--ease-out), transform 0.32s var(--ease-out);
   will-change: opacity, transform;
-  animation: forceVisible 0s 1.6s both;
+  animation: forceVisible 0s 0.75s both;
 }
-.tph-reveal-fadeUp { transform: translate3d(0, 22px, 0); }
-.tph-reveal-fadeLeft { transform: translate3d(-18px, 0, 0); }
-.tph-reveal-fadeRight { transform: translate3d(18px, 0, 0); }
-.tph-reveal-scale { transform: scale(0.96); }
-.tph-reveal-blurIn { transform: translate3d(0, 14px, 0) scale(0.985); }
+.tph-reveal-fadeUp { transform: translate3d(0, 14px, 0); }
+.tph-reveal-fadeLeft { transform: translate3d(-12px, 0, 0); }
+.tph-reveal-fadeRight { transform: translate3d(12px, 0, 0); }
+.tph-reveal-scale { transform: scale(0.975); }
+.tph-reveal-blurIn { transform: translate3d(0, 10px, 0) scale(0.99); }
 
 .tph-reveal-visible {
   opacity: 1;
@@ -375,21 +331,21 @@ img { display: block; max-width: 100%; }
 
 .tph-stagger .tph-stagger-item {
   opacity: 0;
-  transform: translate3d(0, 18px, 0);
-  transition: opacity 0.5s var(--ease-out), transform 0.52s var(--ease-out);
+  transform: translate3d(0, 12px, 0);
+  transition: opacity 0.28s var(--ease-out), transform 0.3s var(--ease-out);
+  animation: forceVisible 0s 0.75s both;
 }
 .tph-stagger.tph-stagger-visible .tph-stagger-item {
   opacity: 1;
   transform: translate3d(0, 0, 0);
+  animation: none;
 }
-.tph-stagger-item:nth-child(2) { transition-delay: 55ms; }
-.tph-stagger-item:nth-child(3) { transition-delay: 110ms; }
-.tph-stagger-item:nth-child(4) { transition-delay: 165ms; }
-.tph-stagger-item:nth-child(5) { transition-delay: 220ms; }
-.tph-stagger-item:nth-child(6) { transition-delay: 275ms; }
-.tph-stagger-item:nth-child(7) { transition-delay: 330ms; }
-.tph-stagger-item:nth-child(8) { transition-delay: 385ms; }
-.tph-stagger-item:nth-child(n+9) { transition-delay: 420ms; }
+.tph-stagger-item:nth-child(2) { transition-delay: 25ms; }
+.tph-stagger-item:nth-child(3) { transition-delay: 50ms; }
+.tph-stagger-item:nth-child(4) { transition-delay: 75ms; }
+.tph-stagger-item:nth-child(5) { transition-delay: 100ms; }
+.tph-stagger-item:nth-child(6) { transition-delay: 125ms; }
+.tph-stagger-item:nth-child(n+7) { transition-delay: 150ms; }
 
 /* ===== 120fps CSS Scroll-Driven Parallax (compositor thread) ===== */
 .tph-parallax {
@@ -428,14 +384,6 @@ img { display: block; max-width: 100%; }
   }
 }
 
-/* ===== Safety net: force content visible if framer-motion delays too long ===== */
-/* This catches the "doesn't load" scenario on slow connections where JS takes
-   a while to initialize IntersectionObserver. After 1.5s, everything fades in. */
 @keyframes forceVisible {
   to { opacity: 1 !important; transform: none !important; filter: none !important; }
-}
-
-.pageWrap [style*="opacity: 0"],
-.pageWrap [style*="opacity:0"] {
-  animation: forceVisible 0s 1.5s both;
 }

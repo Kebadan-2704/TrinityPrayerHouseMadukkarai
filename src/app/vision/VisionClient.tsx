@@ -1,9 +1,9 @@
 'use client';
 import Image from 'next/image';
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import styles from './vision.module.css';
 import ScrollReveal from '@/components/ui/ScrollReveal';
-import StaggeredText from '@/components/ui/StaggeredText';
+import { prefersReducedMotion } from '@/components/ui/revealObserver';
 import { useLang } from '@/components/LangContext';
 
 // ── LOCAL TRANSLATIONS ────────────────────────────────────────────────────────
@@ -81,17 +81,33 @@ const CAROUSEL_PHOTOS = [
 export default function About() {
   const { t, lang } = useLang();
   const [current, setCurrent] = useState(0);
+  const carouselRef = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(true);
 
   const content = localTranslations[lang] || localTranslations.en;
 
   const next = useCallback(() => setCurrent(c => (c + 1) % CAROUSEL_PHOTOS.length), []);
   const prev = useCallback(() => setCurrent(c => (c - 1 + CAROUSEL_PHOTOS.length) % CAROUSEL_PHOTOS.length), []);
 
-  // Auto-advance carousel every 5 seconds
   useEffect(() => {
-    const timer = setInterval(next, 5000);
+    const el = carouselRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { threshold: 0.1 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Auto-advance carousel only when visible, active tab, and motion allowed
+  useEffect(() => {
+    if (!inView || prefersReducedMotion()) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') next();
+    }, 5000);
     return () => clearInterval(timer);
-  }, [next]);
+  }, [inView, next]);
 
   return (
     <div className="pageWrap">
@@ -101,12 +117,10 @@ export default function About() {
           <div className={styles.headerOverlay}></div>
         </div>
         <div className="container" style={{ position: 'relative', zIndex: 2 }}>
-          <ScrollReveal delay={100} variant="blurIn">
+          <ScrollReveal immediate variant="blurIn">
             <div className={styles.secLabel}>{t.aboutUs}</div>
             <h1>
-              <StaggeredText text={t.aboutH1a} el="span" /> 
-              <i><StaggeredText text={t.aboutH1b} el="span" /></i> 
-              <StaggeredText text={t.aboutH1c} el="span" />
+              {t.aboutH1a} <i>{t.aboutH1b}</i> {t.aboutH1c}
             </h1>
             <p className={styles.headerSubtext}>{t.aboutSub}</p>
           </ScrollReveal>
@@ -116,24 +130,22 @@ export default function About() {
       <section className={`section-padding ${styles.contentSection} pres-band-soft pres-rail`}>
         <div className={`container ${styles.aboutGrid}`}>
           <ScrollReveal delay={200} variant="fadeRight" className={styles.mainText}>
-            <h2><StaggeredText text={t.legacyTitle} el="span" /></h2>
+            <h2>{t.legacyTitle}</h2>
 
             <div className={styles.leadText}>
-              <StaggeredText text={content.leadText} />
+              <p>{content.leadText}</p>
             </div>
-            <StaggeredText text={content.p2} />
-            
-            <StaggeredText text={content.p3} />
-            
-            <h2 style={{ marginTop: '2rem' }}><StaggeredText text={content.ministryTitle} el="span" /></h2>
-            <StaggeredText text={content.p4} />
-            
-            <StaggeredText text={content.p5} />
+            <p>{content.p2}</p>
+            <p>{content.p3}</p>
+
+            <h2 style={{ marginTop: '2rem' }}>{content.ministryTitle}</h2>
+            <p>{content.p4}</p>
+            <p>{content.p5}</p>
           </ScrollReveal>
 
           <ScrollReveal delay={100} variant="fadeLeft" className={styles.sideContent}>
             {/* ── Photo Carousel ── */}
-            <div className={styles.pastorCard}>
+            <div className={styles.pastorCard} ref={carouselRef}>
               <div className={styles.pastorImageWrap} style={{ position: 'relative' }}>
                 {CAROUSEL_PHOTOS.map((photo, i) => {
                   const N = CAROUSEL_PHOTOS.length;
@@ -221,24 +233,24 @@ export default function About() {
             </div>
 
             <div className={styles.quoteBlock}>
-              <h3>&ldquo;<StaggeredText text={content.quote} el="span" />&rdquo;</h3>
+              <h3>&ldquo;{content.quote}&rdquo;</h3>
             </div>
             <div className={styles.coreValues}>
               <div className={styles.valueItem}>
                 <h3>{content.charTitle}</h3>
-                <StaggeredText text={content.charDesc} />
+                <p>{content.charDesc}</p>
               </div>
               <div className={styles.valueItem}>
                 <h3>{content.compTitle}</h3>
-                <StaggeredText text={content.compDesc} />
+                <p>{content.compDesc}</p>
               </div>
               <div className={styles.valueItem}>
                 <h3>{content.visTitle}</h3>
-                <StaggeredText text={content.visDesc} />
+                <p>{content.visDesc}</p>
               </div>
               <div className={styles.valueItem}>
                 <h3>{content.jourTitle}</h3>
-                <StaggeredText text={content.jourDesc} />
+                <p>{content.jourDesc}</p>
               </div>
             </div>
           </ScrollReveal>

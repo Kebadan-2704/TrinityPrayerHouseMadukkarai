@@ -6,7 +6,6 @@ import dynamic from 'next/dynamic';
 import styles from './page.module.css';
 import CinematicHeroBackdrop from '@/components/ui/CinematicHeroBackdrop';
 import MagneticEffect from '@/components/ui/MagneticEffect';
-import StaggeredText from '@/components/ui/StaggeredText';
 import ScrollReveal from '@/components/ui/ScrollReveal';
 import Parallax from '@/components/ui/Parallax';
 import { Sun, Heart, BookOpen, Sparkles, Video } from 'lucide-react';
@@ -182,9 +181,9 @@ export default function HomeClient({ initialLatestSermon }: { initialLatestSermo
           </ScrollReveal>
           <ScrollReveal delay={220} className={styles.welcomeText}>
             <div className={styles.secLabel}>{t.ourStory}</div>
-            <h2><StaggeredText text={t.welcomeH2a} el="span" /><br /><StaggeredText text={t.welcomeH2b} el="span" /></h2>
-            <StaggeredText text={t.welcomeP1} el="p" className={styles.leadText} />
-            <StaggeredText text={t.welcomeP2} el="p" />
+            <h2>{t.welcomeH2a}<br />{t.welcomeH2b}</h2>
+            <p className={styles.leadText}>{t.welcomeP1}</p>
+            <p>{t.welcomeP2}</p>
             <Link href="/vision" className={styles.editorialLink}>
               {t.discoverHistory}
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
@@ -198,9 +197,9 @@ export default function HomeClient({ initialLatestSermon }: { initialLatestSermo
         <div className={`container ${styles.welcomeGrid}`}>
           <ScrollReveal delay={100} className={styles.welcomeText}>
             <div className={styles.secLabel}>{content.ourLegacy}</div>
-            <h2><StaggeredText text={content.legacyTitle} el="span" /><br /><i><StaggeredText text={content.legacyTitleI} el="span" /></i></h2>
-            <StaggeredText text={content.legacyP1} el="p" className={styles.leadText} />
-            <StaggeredText text={content.legacyP2} el="p" />
+            <h2>{content.legacyTitle}<br /><i>{content.legacyTitleI}</i></h2>
+            <p className={styles.leadText}>{content.legacyP1}</p>
+            <p>{content.legacyP2}</p>
             <Link href="/mission" className={styles.editorialLink}>
               {content.discoverOurMission}
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
@@ -242,9 +241,9 @@ export default function HomeClient({ initialLatestSermon }: { initialLatestSermo
           </ScrollReveal>
           <ScrollReveal delay={220} className={styles.welcomeText}>
             <div className={styles.secLabel}>{content.ourFamily}</div>
-            <h2><StaggeredText text={content.familyTitle} el="span" /><br /><i><StaggeredText text={content.familyTitleI} el="span" /></i></h2>
-            <StaggeredText text={content.familyP1} el="p" className={styles.leadText} />
-            <StaggeredText text={content.familyP2} el="p" />
+            <h2>{content.familyTitle}<br /><i>{content.familyTitleI}</i></h2>
+            <p className={styles.leadText}>{content.familyP1}</p>
+            <p>{content.familyP2}</p>
             <Link href="/mission" className={styles.editorialLink}>
               {content.discoverOurMission}
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
@@ -263,7 +262,7 @@ export default function HomeClient({ initialLatestSermon }: { initialLatestSermo
           <ScrollReveal delay={100}>
             <div className={styles.crossSymbol}>✝</div>
             <h2 className={styles.prayerQuote}>
-              <StaggeredText text={t.imgCaption} el="span" />
+              {t.imgCaption}
             </h2>
           </ScrollReveal>
         </div>
@@ -274,7 +273,7 @@ export default function HomeClient({ initialLatestSermon }: { initialLatestSermo
         <div className="container">
           <ScrollReveal delay={100}>
             <div className={`${styles.secLabel} text-center`}>{t.joinUs}</div>
-            <h2 className={`text-center ${styles.sectionHeading}`}><StaggeredText text={t.serviceTimes} el="span" /> <i><StaggeredText text={t.serviceTimesI} el="span" /></i></h2>
+            <h2 className={`text-center ${styles.sectionHeading}`}>{t.serviceTimes} <i>{t.serviceTimesI}</i></h2>
           </ScrollReveal>
           <div className={styles.serviceGrid}>
             {[
@@ -317,7 +316,7 @@ export default function HomeClient({ initialLatestSermon }: { initialLatestSermo
         <div className={`container ${styles.latestSermonGrid}`}>
           <ScrollReveal delay={100} className={styles.latestSermonText}>
             <div className={styles.secLabel}>{t.latestMessage}</div>
-            <h2><StaggeredText text={latestSermon?.displayTitle ?? latestSermon?.title ?? t.latestTitle} el="span" /></h2>
+            <h2>{latestSermon?.displayTitle ?? latestSermon?.title ?? t.latestTitle}</h2>
             <p>{latestSermon?.date || t.latestDesc}</p>
             <Link href="/sermons" className={`${styles.editorialLink} ${styles.editorialLinkLight}`}>
               {t.seeAllSermons}

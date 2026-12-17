@@ -1,9 +1,9 @@
 'use client';
 import Image from 'next/image';
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import styles from './mission.module.css';
 import ScrollReveal from '@/components/ui/ScrollReveal';
-import StaggeredText from '@/components/ui/StaggeredText';
+import { prefersReducedMotion } from '@/components/ui/revealObserver';
 import { useLang } from '@/components/LangContext';
 import vmainImg from '@/assets/vmain.webp';
 import familyPicImg from '@/assets/family-pic.webp';
@@ -69,14 +69,30 @@ export default function Mission() {
   const { t, lang } = useLang();
   const content = localTranslations[lang] || localTranslations.en;
   const [current, setCurrent] = useState(0);
+  const carouselRef = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(true);
 
   const next = useCallback(() => setCurrent((c) => (c + 1) % MISSION_CAROUSEL_PHOTOS.length), []);
   const prev = useCallback(() => setCurrent((c) => (c - 1 + MISSION_CAROUSEL_PHOTOS.length) % MISSION_CAROUSEL_PHOTOS.length), []);
 
   useEffect(() => {
-    const timer = setInterval(next, 5000);
+    const el = carouselRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { threshold: 0.1 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!inView || prefersReducedMotion()) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') next();
+    }, 5000);
     return () => clearInterval(timer);
-  }, [next]);
+  }, [inView, next]);
 
   return (
     <div className="pageWrap">
@@ -86,12 +102,10 @@ export default function Mission() {
           <div className={styles.headerOverlay}></div>
         </div>
         <div className="container" style={{ position: 'relative', zIndex: 2 }}>
-          <ScrollReveal delay={100} variant="blurIn">
+          <ScrollReveal immediate variant="blurIn">
             <div className={styles.secLabel}>{t.missionUs}</div>
             <h1>
-              <StaggeredText text={t.missionH1a} el="span" /> 
-              <i><StaggeredText text={t.missionH1b} el="span" /></i> 
-              <StaggeredText text={t.missionH1c} el="span" />
+              {t.missionH1a} <i>{t.missionH1b}</i> {t.missionH1c}
             </h1>
             <p className={styles.headerSubtext}>{t.missionSub}</p>
           </ScrollReveal>
@@ -102,40 +116,40 @@ export default function Mission() {
         <div className={`container ${styles.missionGrid}`}>
           <div className={styles.mainText}>
             <ScrollReveal delay={0}>
-              <h2><StaggeredText text={content.legacyTitle} el="span" /></h2>
+              <h2>{content.legacyTitle}</h2>
             </ScrollReveal>
             <ScrollReveal delay={50}>
               <div className={styles.leadText}>
-                <StaggeredText text={content.leadText} />
+                <p>{content.leadText}</p>
               </div>
             </ScrollReveal>
             <ScrollReveal delay={80}>
-              <StaggeredText text={content.p2} />
+              <p>{content.p2}</p>
             </ScrollReveal>
             <ScrollReveal delay={100}>
-              <StaggeredText text={content.p3} />
+              <p>{content.p3}</p>
             </ScrollReveal>
             <ScrollReveal delay={120}>
-              <StaggeredText text={content.p4} />
+              <p>{content.p4}</p>
             </ScrollReveal>
             <ScrollReveal delay={140}>
-              <StaggeredText text={content.p5} />
+              <p>{content.p5}</p>
             </ScrollReveal>
             <ScrollReveal delay={160}>
-              <StaggeredText text={content.p6} />
+              <p>{content.p6}</p>
             </ScrollReveal>
             <ScrollReveal delay={180}>
-              <StaggeredText text={content.p7} />
+              <p>{content.p7}</p>
             </ScrollReveal>
             <ScrollReveal delay={200}>
-              <StaggeredText text={content.p8} />
+              <p>{content.p8}</p>
             </ScrollReveal>
             <ScrollReveal delay={200}>
-              <StaggeredText text={content.p9} />
+              <p>{content.p9}</p>
             </ScrollReveal>
           </div>
           <ScrollReveal delay={180} variant="fadeLeft" className={styles.sideContent}>
-            <div className={styles.pastorCard}>
+            <div className={styles.pastorCard} ref={carouselRef}>
               <div className={styles.pastorImageWrap} style={{ position: 'relative' }}>
                 {MISSION_CAROUSEL_PHOTOS.map((photo, i) => {
                   const N = MISSION_CAROUSEL_PHOTOS.length;
@@ -208,7 +222,7 @@ export default function Mission() {
               </div>
             </div>
             <div className={styles.quoteBlock}>
-              <h3>&ldquo;<StaggeredText text={t.aboutQuote || 'We are not just building a church; we are building people.'} el="span" />&rdquo;</h3>
+              <h3>&ldquo;{t.aboutQuote || 'We are not just building a church; we are building people.'}&rdquo;</h3>
             </div>
             <div className={styles.pastorCard} style={{ marginTop: '2rem' }}>
               <div className={styles.pastorImageWrap} style={{ paddingBottom: '70%' }}>

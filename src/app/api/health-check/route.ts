@@ -31,7 +31,7 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url);
   if (url.searchParams.get('deep') === '1') {
-    const token = process.env.HEALTHCHECK_SECRET || process.env.CRON_SECRET || '';
+    const token = process.env.HEALTHCHECK_SECRET || '';
     if (!token || !verifyBearerToken(request.headers.get('authorization'), token)) {
       return NextResponse.json(
         { ok: false, error: 'Unauthorized' },

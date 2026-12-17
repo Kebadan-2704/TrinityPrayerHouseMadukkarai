@@ -1,3 +1,5 @@
+import 'server-only';
+
 const DEFAULT_MAX_JSON_BYTES = 16 * 1024;
 
 export type JsonBodyOutcome =

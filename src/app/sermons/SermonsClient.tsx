@@ -4,17 +4,10 @@ import dynamic from 'next/dynamic';
 import styles from './page.module.css';
 import StaggerIn, { StaggerItem } from '@/components/ui/StaggerIn';
 import ScrollReveal from '@/components/ui/ScrollReveal';
-import StaggeredText from '@/components/ui/StaggeredText';
 import { useLang } from '@/components/LangContext';
+import type { Sermon } from '@/lib/sermons';
 
 const YouTubeEmbed = dynamic(() => import('@/components/ui/YouTubeEmbed'), { ssr: true });
-
-type Sermon = {
-  videoId: string;
-  title: string;
-  date: string;
-  displayTitle?: string;
-};
 
 type Props = {
   latest: Sermon;
@@ -39,10 +32,10 @@ export default function SermonsClient({ latest, archive }: Props) {
           </ScrollReveal>
           <ScrollReveal delay={220} variant="fadeRight" className={styles.featuredInfo}>
             <div className={styles.secLabel}>{t.latestMessage}</div>
-            <h2><StaggeredText text={latest.displayTitle ?? latest.title} el="span" /></h2>
+            <h2>{latest.displayTitle ?? latest.title}</h2>
             <p className={styles.featuredDate}>{latest.date}</p>
             <div className={styles.featuredDesc}>
-              <StaggeredText text={t.featuredDesc} />
+              <p>{t.featuredDesc}</p>
             </div>
             <a href="https://www.youtube.com/@Pas.Vasanth" target="_blank" rel="noopener noreferrer" className={styles.editorialLink}>
               {t.visitYT}
@@ -58,8 +51,7 @@ export default function SermonsClient({ latest, archive }: Props) {
           <ScrollReveal amount={0.2} variant="scale" className={styles.filterWrap}>
             <div className={styles.secLabel}>{t.messages}</div>
             <h2 className={styles.archiveTitle}>
-              <StaggeredText text={t.recentSermons} el="span" />{' '}
-              <i><StaggeredText text={t.recentSermonsI} el="span" /></i>
+              {t.recentSermons} <i>{t.recentSermonsI}</i>
             </h2>
           </ScrollReveal>
 

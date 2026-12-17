@@ -1,10 +1,10 @@
 import SpecialMeetingClient from './SpecialMeetingClient';
-import { localizedMeetingsData, localTranslations } from './meetingsData';
+import { meetingsEn, localTranslations } from './meetingsData';
 import { serializeJsonLd } from '@/lib/jsonLd';
 
 export default function SpecialMeetingPage() {
   const content = localTranslations.en;
-  const meetings = localizedMeetingsData.en;
+  const meetings = meetingsEn;
 
   const jsonLd = {
     '@context': 'https://schema.org',

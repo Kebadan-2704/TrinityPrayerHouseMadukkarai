@@ -10,6 +10,7 @@ import {
   normalizeChatQuery,
   safeMarkdownUrlTransform,
 } from '@/lib/chatbotUtils';
+import { getChurchScheduleSnapshot } from '@/lib/istSchedule';
 import styles from './Chatbot.module.css';
 
 let _nextMsgId = 0;
@@ -59,82 +60,13 @@ function getChurchData(): ChurchData {
     : `https://www.instagram.com/${instagramHandle.replace(/^@/, '')}`;
   const whatsapp = `https://wa.me/${phone.replace(/\D/g, '')}`;
 
-  const now = new Date();
-  const istOffset = 5.5 * 60 * 60 * 1000;
-  const istNow = new Date(now.getTime() + istOffset + now.getTimezoneOffset() * 60 * 1000);
-
-  const fmt = (d: Date) =>
-    d.toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-
-  const currentDateTime = istNow.toLocaleString('en-IN', {
-    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
-    hour: '2-digit', minute: '2-digit', hour12: true,
-  });
-  const currentDay = istNow.toLocaleDateString('en-IN', { weekday: 'long' });
-
-  function nextWeekday(from: Date, targetDay: number): Date {
-    const d = new Date(from);
-    const diff = (targetDay - d.getDay() + 7) % 7;
-    d.setDate(d.getDate() + (diff === 0 ? 7 : diff));
-    return d;
-  }
-
-  function nextNthWeekdayOfMonth(from: Date, weekday: number, nth: number): Date {
-    let month = from.getMonth();
-    let year = from.getFullYear();
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const firstDay = new Date(year, month, 1);
-      const firstOccurrence = ((weekday - firstDay.getDay() + 7) % 7) + 1;
-      const targetDate = firstOccurrence + (nth - 1) * 7;
-      if (targetDate <= new Date(year, month + 1, 0).getDate()) {
-        const result = new Date(year, month, targetDate);
-        if (result > from || result.toDateString() === from.toDateString()) return result;
-      }
-      month++;
-      if (month > 11) { month = 0; year++; }
-    }
-    return from;
-  }
-
-  const todayDay = istNow.getDay();
-  const nextSunday = todayDay === 0 ? new Date(istNow) : nextWeekday(istNow, 0);
-  const nextThursday = todayDay === 4 ? new Date(istNow) : nextWeekday(istNow, 4);
-  const next1st = istNow.getDate() === 1
-    ? new Date(istNow)
-    : new Date(istNow.getFullYear(), istNow.getMonth() + 1 > 11 ? 0 : istNow.getMonth() + 1, 1);
-  if (istNow.getDate() !== 1 && istNow.getMonth() === 11) {
-    next1st.setFullYear(istNow.getFullYear() + 1);
-  }
-  const next1stSat = nextNthWeekdayOfMonth(istNow, 6, 1);
-  const next4thFri = nextNthWeekdayOfMonth(istNow, 5, 4);
-
-  const todayServices: string[] = [];
-  if (todayDay === 0) todayServices.push('Sunday Worship (Tamil) at 9:30 AM', 'Hindi Service at 6:30 PM');
-  if (todayDay === 4) todayServices.push('Bible Study at 7:30 PM');
-  if (istNow.getDate() === 1) todayServices.push('Promise Service at 6:30 AM');
-  if (todayDay === 6) {
-    const firstDay = new Date(istNow.getFullYear(), istNow.getMonth(), 1);
-    const firstSatDay = ((6 - firstDay.getDay() + 7) % 7) + 1;
-    if (istNow.getDate() === firstSatDay) todayServices.push('Fasting Prayer at 10:30 AM');
-  }
-  if (todayDay === 5) {
-    const firstDay = new Date(istNow.getFullYear(), istNow.getMonth(), 1);
-    const firstFriDay = ((5 - firstDay.getDay() + 7) % 7) + 1;
-    if (istNow.getDate() === firstFriDay + 21) todayServices.push('Night Prayer at 10:00 PM');
-  }
-
-  const todayServicesStr = todayServices.length > 0
-    ? todayServices.join(', ')
-    : 'No in-person service today';
-
-  const upcomingEvents: { date: Date; label: string }[] = [
-    { date: nextSunday, label: `Sunday Worship: ${fmt(nextSunday)} at 9:30 AM (Tamil) & 6:30 PM (Hindi) — IN-PERSON at church` },
-    { date: nextThursday, label: `Bible Study: ${fmt(nextThursday)} at 7:30 PM — IN-PERSON at church (NOT online)` },
-    { date: next1st, label: `Promise Service: ${fmt(next1st)} at 6:30 AM — IN-PERSON at church` },
-    { date: next1stSat, label: `Fasting Prayer: ${fmt(next1stSat)} at 10:30 AM — IN-PERSON at church` },
-    { date: next4thFri, label: `Night Prayer: ${fmt(next4thFri)} at 10:00 PM — IN-PERSON at church` },
-  ];
-  upcomingEvents.sort((a, b) => a.date.getTime() - b.date.getTime());
+  const {
+    currentDateTime,
+    currentDay,
+    todayServices,
+    todayServicesStr,
+    upcomingEventsStr,
+  } = getChurchScheduleSnapshot();
 
   return {
     address,
@@ -147,7 +79,7 @@ function getChurchData(): ChurchData {
     currentDay,
     todayServices,
     todayServicesStr,
-    upcomingEventsStr: upcomingEvents.map((ev, i) => `${i + 1}. ${ev.label}`).join('\n'),
+    upcomingEventsStr,
   };
 }
 
@@ -281,12 +213,18 @@ interface StoredMessage {
   time: string;
 }
 
+function safeJsonParse(raw: string): unknown {
+  return JSON.parse(raw, (key, value) =>
+    key === '__proto__' || key === 'constructor' || key === 'prototype' ? undefined : value
+  );
+}
+
 function loadStoredMessages(): Message[] {
   if (typeof window === 'undefined') return [];
   const saved = localStorage.getItem(CHAT_STORAGE_KEY);
   if (!saved) return [];
   try {
-    const parsed: unknown = JSON.parse(saved);
+    const parsed: unknown = safeJsonParse(saved);
     if (!Array.isArray(parsed)) return [];
     return parsed
       .slice(-MAX_STORED_MESSAGES)

@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef, ReactNode } from 'react';
 import { en, type Translations } from './locales/en';
 
 export type Language = 'en' | 'ta' | 'hi';
@@ -78,7 +78,9 @@ export function LangProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const raf = window.requestAnimationFrame(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
       try {
         const urlLang = new URLSearchParams(window.location.search).get('lang');
         if (isSupportedLang(urlLang)) {
@@ -90,46 +92,48 @@ export function LangProvider({ children }: { children: ReactNode }) {
         if (isSupportedLang(saved)) {
           applyLanguage(saved);
         } else {
-          // Non-blocking compact language pill on first visit preserves instant LCP & hero CTA interaction
           setShowQuickPrompt(true);
         }
       } catch { /* ignore storage errors */ }
     });
-    return () => window.cancelAnimationFrame(raf);
+    return () => { active = false; };
   }, [applyLanguage]);
 
   useEffect(() => {
-    document.documentElement.lang = lang === 'ta' ? 'ta' : lang === 'hi' ? 'hi' : 'en';
+    document.documentElement.lang = lang;
   }, [lang]);
 
-  const setLang = (l: Language) => {
+  const setLang = useCallback((l: Language) => {
     applyLanguage(l);
     setShowPicker(false);
     setShowQuickPrompt(false);
     try {
       localStorage.setItem(LANG_STORAGE_KEY, l);
     } catch { /* ignore storage errors */ }
-  };
+  }, [applyLanguage]);
 
-  const dismissQuickPrompt = () => {
+  const dismissQuickPrompt = useCallback(() => {
     setShowQuickPrompt(false);
     try {
       localStorage.setItem(LANG_STORAGE_KEY, lang);
     } catch { /* ignore storage errors */ }
-  };
+  }, [lang]);
+
+  const value = useMemo(
+    () => ({
+      lang,
+      setLang,
+      t: dictionary,
+      showPicker,
+      setShowPicker,
+      showQuickPrompt,
+      dismissQuickPrompt,
+    }),
+    [lang, setLang, dictionary, showPicker, showQuickPrompt, dismissQuickPrompt]
+  );
 
   return (
-    <LangContext.Provider
-      value={{
-        lang,
-        setLang,
-        t: dictionary,
-        showPicker,
-        setShowPicker,
-        showQuickPrompt,
-        dismissQuickPrompt,
-      }}
-    >
+    <LangContext.Provider value={value}>
       {children}
     </LangContext.Provider>
   );

@@ -1,0 +1,176 @@
+import type { Meeting } from './meetingsData.types';
+
+export const meetingsEn: Meeting[] = [
+  {
+    id: 1,
+    title: '50th Year of Vision Day Thanksgiving Service',
+    ytId: 'sHjLhuEItM0',
+    description: 'A landmark celebration marking 50 years since the Lord first gave Rev. Dowy Sathyanathan Adhisayaraj the vision for this ministry. The congregation gathered in heartfelt thanksgiving, remembering God\'s faithfulness across five decades of ministry at the foothill of Madukkarai.',
+    photos: [
+      '/special-meetings/meeting1/photo1.jpg',
+      '/special-meetings/meeting1/photo2.jpg',
+      { src: '/special-meetings/meeting1/photo3.jpg', objectPosition: '50% 45%' },
+      '/special-meetings/meeting1/photo4.jpg',
+      '/special-meetings/meeting1/photo5.jpg',
+      '/special-meetings/meeting1/photo6.jpg',
+      '/special-meetings/meeting1/photo7.jpg',
+      '/special-meetings/meeting1/photo8.jpg',
+      '/special-meetings/meeting1/photo9.jpg',
+      '/special-meetings/meeting1/photo10.jpg',
+    ],
+  },
+  {
+    id: 2,
+    title: 'Maraven Live Praise & Worship',
+    ytId: 'bwTC3XHRVxo',
+    description: 'An electrifying evening of live praise and worship that drew the presence of God in a powerful way. Hearts were lifted in adoration as the congregation experienced the joy and freedom found only in sincere worship.',
+    photos: [
+      { src: '/special-meetings/meeting2/photo1.jpg', objectPosition: 'center center' },
+      { src: '/special-meetings/meeting2/photo2.jpg', objectPosition: 'center 30%' },
+      { src: '/special-meetings/meeting2/photo3.jpg', objectPosition: 'center center' },
+      { src: '/special-meetings/meeting2/photo4.jpg', objectPosition: 'center center' },
+      { src: '/special-meetings/meeting2/photo5.jpg', objectPosition: 'center center' },
+      { src: '/special-meetings/meeting2/photo6.jpg', objectPosition: 'center center' },
+      { src: '/special-meetings/meeting2/photo7.jpg', objectPosition: 'center center' },
+      { src: '/special-meetings/meeting2/photo8.jpg', objectPosition: 'center center' },
+      { src: '/special-meetings/meeting2/photo9.jpg', objectPosition: 'center center' },
+    ],
+  },
+  {
+    id: 3,
+    title: 'Revival Word And Worship Night',
+    ytId: 'auok0w_qM-E',
+    description: 'A night set apart for revival — a blend of anointed preaching and Spirit-led worship that stirred the hearts of all who gathered. Testimonies of renewal and rededication marked this special evening.',
+    photos: [
+      '/special-meetings/meeting3/photo1.jpg',
+      '/special-meetings/meeting3/photo2.jpg',
+      '/special-meetings/meeting3/photo3.jpg',
+      '/special-meetings/meeting3/photo4.jpg',
+      '/special-meetings/meeting3/photo5.jpg',
+      '/special-meetings/meeting3/photo6.jpg',
+      '/special-meetings/meeting3/photo7.jpg',
+    ],
+  },
+  {
+    id: 4,
+    title: 'Pentecostal Festival and Special Sunday Service with Pas.Davidsam Joyson',
+    photos: [
+      '/special-meetings/meeting4/photo1.jpg',
+      '/special-meetings/meeting4/photo2.jpg',
+      '/special-meetings/meeting4/photo3.jpg',
+    ],
+    sessions: [
+      {
+        label: 'Pentecostal Festival',
+        ytId: 'I9W7UTpLKXw',
+        description: 'A Spirit-filled Pentecostal Festival service celebrating the power and presence of the Holy Spirit. The congregation gathered with expectation, worshipping with joy and receiving a timely word that called hearts toward renewal, unity, and bold faith.',
+      },
+      {
+        label: 'Special Sunday Service',
+        ytId: 'pUUAzPA6Q8c',
+        description: 'Pastor Davidsam Joyson ministered in a special Sunday service marked by heartfelt worship and practical encouragement from God\'s Word. The message strengthened believers to walk with fresh devotion and trust the Lord for His work in every season.',
+      },
+    ],
+  },
+  {
+    id: 5,
+    title: 'Revival Word & Worship By Pas. Joel Thomasraj',
+    ytId: '7nuz6nZYsQI',
+    description: 'Pastor Joel Thomasraj ministered with clarity and conviction, bringing a timely word of revival. The service was marked by deep conviction, prayer, and a renewed passion for God\'s presence among the congregation.',
+    photos: [
+      '/special-meetings/meeting5/photo1.jpg',
+      '/special-meetings/meeting5/photo2.jpg',
+      '/special-meetings/meeting5/photo3.jpg',
+      '/special-meetings/meeting5/photo4.jpg',
+      '/special-meetings/meeting5/photo5.jpg',
+    ],
+  },
+  {
+    id: 6,
+    title: 'Special Prophetic Revival and Palm Sunday with Prophet Aaron Vinoth',
+    photos: [
+      '/special-meetings/meeting6/photo1.jpg',
+      '/special-meetings/meeting6/photo2.jpg',
+      '/special-meetings/meeting6/photo3.jpg',
+      '/special-meetings/meeting6/photo4.jpg',
+      '/special-meetings/meeting6/photo5.jpg',
+    ],
+    sessions: [
+      {
+        label: 'Prophetic Revival',
+        ytId: 'OGG6IRLEPpk',
+        description: 'A prophetic gathering where the voice of the Lord was heard through His servants. The meeting brought direction, encouragement, and fresh fire to the believers, with many experiencing personal breakthrough.',
+      },
+      {
+        label: 'Palm Sunday',
+        ytId: 'VfxL550hYNg',
+        description: 'Commemorating the triumphal entry of Jesus into Jerusalem, this Palm Sunday service was a joyful celebration of the King of kings. The congregation worshipped together in anticipation of the resurrection victory.',
+      },
+    ],
+  },
+  {
+    id: 7,
+    title: 'BreakThrough Worship Night with Benny John Joseph',
+    ytId: 'K9wxb_oXWsw',
+    description: 'An intense night of worship and intercession where chains were broken and burdens lifted. Believers pressed in together in prayer, believing God for personal and corporate breakthroughs in every area of life.',
+    photos: [
+      '/special-meetings/meeting7/photo1.jpg',
+      '/special-meetings/meeting7/photo2.jpg',
+      '/special-meetings/meeting7/photo3.jpg',
+      '/special-meetings/meeting7/photo4.jpg',
+      '/special-meetings/meeting7/photo5.jpg',
+      '/special-meetings/meeting7/photo6.jpg',
+    ],
+  },
+  {
+    id: 8,
+    title: 'Family Blessing Retreat 2024',
+    photos: [
+      '/special-meetings/meeting8/photo1.jpg',
+      '/special-meetings/meeting8/photo2.jpg',
+      '/special-meetings/meeting8/photo3.jpg',
+      '/special-meetings/meeting8/photo4.jpg',
+      '/special-meetings/meeting8/photo5.jpg',
+      '/special-meetings/meeting8/photo6.jpg',
+      '/special-meetings/meeting8/photo7.jpg',
+      '/special-meetings/meeting8/photo8.jpg',
+      '/special-meetings/meeting8/photo9.jpg',
+      '/special-meetings/meeting8/photo10.jpg',
+    ],
+    sessions: [
+      {
+        label: 'Morning Session',
+        ytId: '3OqCpiM75s0',
+        description: 'The morning session of Family Blessing Retreat 2024 opened with worship, prayer, and a focused word for homes and families. It invited every family to seek God together, receive His guidance, and build their lives on faith, love, and obedience.',
+      },
+      {
+        label: 'Evening Session',
+        ytId: 'PT93qTlPPjo',
+        description: 'The evening session carried the retreat into a deeper time of reflection, commitment, and blessing. Families were encouraged to surrender their needs to the Lord, strengthen their relationships, and trust Him for peace, healing, and lasting fruit.',
+      },
+    ],
+  },
+  {
+    id: 9,
+    title: 'Prayer Month Special Meeting Day-1&2 with EVG K.A Abraham',
+    photos: [
+      '/special-meetings/meeting9/photo1.jpg',
+      '/special-meetings/meeting9/photo2.jpg',
+      '/special-meetings/meeting9/photo3.jpg',
+      '/special-meetings/meeting9/photo4.jpg',
+      '/special-meetings/meeting9/photo5.jpg',
+    ],
+    sessions: [
+      {
+        label: 'Day 1',
+        ytId: 'DNnbwlOfDC0',
+        description: 'The first day of the Prayer Month series with Evangelist K.A. Abraham set a strong foundation of intercession and faith. The evening was filled with powerful prayers, declarations, and a stirring of the Holy Spirit across the congregation.',
+      },
+      {
+        label: 'Day 2',
+        ytId: 'oNbbb_cyMvE',
+        description: 'Continuing the Prayer Month series, Day 2 with Evangelist K.A. Abraham saw an even deeper move of the Spirit. The prayers intensified and many reported experiencing healing, deliverance, and a fresh filling of the Holy Spirit.',
+      },
+    ],
+  },
+];

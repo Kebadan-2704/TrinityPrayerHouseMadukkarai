@@ -1,13 +1,11 @@
 'use client';
 
-import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import styles from '../ministry-detail.module.css';
 import ScrollReveal from '@/components/ui/ScrollReveal';
 import dynamic from 'next/dynamic';
-const PhotoCarousel = dynamic(() => import('@/components/ui/PhotoCarousel'), { ssr: false });
+const PhotoCarousel = dynamic(() => import('@/components/ui/PhotoCarousel'), { ssr: true });
 import { useLang } from '@/components/LangContext';
 
 const fellowshipImages = [
@@ -26,13 +24,13 @@ const outreachImages = [
 ];
 
 const mediaImages = [
-  { src: '/youth-ministry/media-1.jpg', position: 'center center', scale: 100 },
-  { src: '/youth-ministry/media-2.jpg', position: 'center center', scale: 100 },
-  { src: '/youth-ministry/media-3.jpg', position: 'center center', scale: 100 },
-  { src: '/youth-ministry/media-4.jpg', position: 'center center', scale: 100 },
-  { src: '/youth-ministry/media-5.jpg', position: 'center center', scale: 100 },
-  { src: '/youth-ministry/media-6.jpg', position: 'center center', scale: 100 },
-  { src: '/youth-ministry/media-7.jpg', position: 'center center', scale: 100 },
+  { src: '/youth-ministry/media-1.jpg', position: 'center center' },
+  { src: '/youth-ministry/media-2.jpg', position: 'center center' },
+  { src: '/youth-ministry/media-3.jpg', position: 'center center' },
+  { src: '/youth-ministry/media-4.jpg', position: 'center center' },
+  { src: '/youth-ministry/media-5.jpg', position: 'center center' },
+  { src: '/youth-ministry/media-6.jpg', position: 'center center' },
+  { src: '/youth-ministry/media-7.jpg', position: 'center center' },
 ];
 
 const localTranslations = {
@@ -83,48 +81,6 @@ const localTranslations = {
   }
 };
 
-function MediaCarousel() {
-  const [idx, setIdx] = useState(0);
-
-  const prev = () => setIdx((p) => (p - 1 + mediaImages.length) % mediaImages.length);
-  const next = () => setIdx((p) => (p + 1) % mediaImages.length);
-  const { src, position } = mediaImages[idx];
-
-  return (
-    <>
-      <Image
-        src={src}
-        alt={`Youth Ministry media ${idx + 1}`}
-        fill
-        sizes="(max-width: 991px) 100vw, 50vw"
-        style={{
-          objectFit: 'cover',
-          objectPosition: position,
-        }}
-      />
-      {mediaImages.length > 1 && (
-        <>
-          <button
-            onClick={prev}
-            style={{ position: 'absolute', top: '50%', left: 10, transform: 'translateY(-50%)', background: 'rgba(0,0,0,0.3)', border: 'none', borderRadius: '50%', width: 36, height: 36, cursor: 'pointer', zIndex: 10, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-            aria-label="Previous image"
-          ><ChevronLeft size={20} color="#fff" /></button>
-          <button
-            onClick={next}
-            style={{ position: 'absolute', top: '50%', right: 10, transform: 'translateY(-50%)', background: 'rgba(0,0,0,0.3)', border: 'none', borderRadius: '50%', width: 36, height: 36, cursor: 'pointer', zIndex: 10, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-            aria-label="Next image"
-          ><ChevronRight size={20} color="#fff" /></button>
-          <div style={{ position: 'absolute', bottom: 15, left: '50%', transform: 'translateX(-50%)', display: 'flex', gap: 6, zIndex: 10 }}>
-            {mediaImages.map((_, i) => (
-              <div key={i} style={{ width: i === idx ? 18 : 7, height: 7, borderRadius: 4, background: i === idx ? '#fff' : 'rgba(255,255,255,0.4)', transition: 'all 0.3s' }} />
-            ))}
-          </div>
-        </>
-      )}
-    </>
-  );
-}
-
 export default function YouthMinistryPage() {
   const { lang } = useLang();
   const content = localTranslations[lang] || localTranslations.en;
@@ -137,7 +93,7 @@ export default function YouthMinistryPage() {
           <div className={styles.headerOverlay}></div>
         </div>
         <div className="container" style={{ position: 'relative', zIndex: 2 }}>
-          <ScrollReveal delay={100}>
+          <ScrollReveal immediate variant="blurIn">
             <div className={styles.secLabel}>{content.secLabel}</div>
             <h1>{content.title}</h1>
             <p className={styles.headerSubtext}>{content.subtext}</p>
@@ -191,7 +147,7 @@ export default function YouthMinistryPage() {
               <p>{content.ymDesc2}</p>
             </ScrollReveal>
             <ScrollReveal delay={200} className={`${styles.galleryImageWrap} ${styles.mediaGalleryImageWrap}`}>
-              <MediaCarousel />
+              <PhotoCarousel images={mediaImages} />
             </ScrollReveal>
           </div>
         </div>

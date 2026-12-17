@@ -1,0 +1,176 @@
+import type { Meeting } from './meetingsData.types';
+
+export const meetingsTa: Meeting[] = [
+  {
+    id: 1,
+    title: '50வது வருட தரிசன நாள் நன்றி செலுத்தும் கூடுகை',
+    ytId: 'sHjLhuEItM0',
+    description: 'கர்த்தர் முதலாவது போதகர் டேவி சத்தியநாதன் அதிசயராஜ் அவர்களுக்கு இந்த ஊழியத்தின் தரிசனத்தை வழங்கியதன் 50வது வருடத்தை குறிக்கும் ஒரு மைல்கல் கொண்டாட்டம். மடுக்கரையின் மலையடிவாரத்தில் ஐந்து தசாப்தங்களாக தேவனுடைய விசுவாசத்தை நினைவுகூர்ந்து, சபை மக்கள் மனமார்ந்த நன்றியுடன் கூடினர்.',
+    photos: [
+      '/special-meetings/meeting1/photo1.jpg',
+      '/special-meetings/meeting1/photo2.jpg',
+      { src: '/special-meetings/meeting1/photo3.jpg', objectPosition: 'center top' },
+      '/special-meetings/meeting1/photo4.jpg',
+      '/special-meetings/meeting1/photo5.jpg',
+      '/special-meetings/meeting1/photo6.jpg',
+      '/special-meetings/meeting1/photo7.jpg',
+      '/special-meetings/meeting1/photo8.jpg',
+      '/special-meetings/meeting1/photo9.jpg',
+      '/special-meetings/meeting1/photo10.jpg',
+    ],
+  },
+  {
+    id: 2,
+    title: 'மறவேன் நேரடி துதி & ஆராதனை',
+    ytId: 'bwTC3XHRVxo',
+    description: 'நேரடி துதி மற்றும் ஆராதனையின் மூலம் தேவ பிரசன்னம் வல்லமையாக இறங்கிய ஒரு மகிமையான மாலை. சபை மக்கள் உண்மையான ஆராதனையில் மட்டுமே காணப்படும் மகிழ்ச்சியையும் விடுதலையையும் அனுபவித்தபோது, இதயங்கள் ஆராதனையில் உயர்த்தப்பட்டன.',
+    photos: [
+      { src: '/special-meetings/meeting2/photo1.jpg', objectPosition: 'center center' },
+      { src: '/special-meetings/meeting2/photo2.jpg', objectPosition: 'center 30%' },
+      { src: '/special-meetings/meeting2/photo3.jpg', objectPosition: 'center center' },
+      { src: '/special-meetings/meeting2/photo4.jpg', objectPosition: 'center center' },
+      { src: '/special-meetings/meeting2/photo5.jpg', objectPosition: 'center center' },
+      { src: '/special-meetings/meeting2/photo6.jpg', objectPosition: 'center center' },
+      { src: '/special-meetings/meeting2/photo7.jpg', objectPosition: 'center center' },
+      { src: '/special-meetings/meeting2/photo8.jpg', objectPosition: 'center center' },
+      { src: '/special-meetings/meeting2/photo9.jpg', objectPosition: 'center center' },
+    ],
+  },
+  {
+    id: 3,
+    title: 'எழுப்புதல் வார்த்தை & ஆராதனை இரவு',
+    ytId: 'auok0w_qM-E',
+    description: 'எழுப்புதலுக்காக அர்ப்பணிக்கப்பட்ட ஒரு இரவு — அபிஷேகிக்கப்பட்ட பிரசங்கமும் ஆவிக்குரிய ஆராதனையும் கூடிவந்த அனைவரின் இருதயங்களையும் அசைத்தது. புதுப்பித்தல் மற்றும் மறு அர்ப்பணிப்பு சாட்சிகள் இந்த சிறப்பு மாலையை அடையாளப்படுத்தின.',
+    photos: [
+      '/special-meetings/meeting3/photo1.jpg',
+      '/special-meetings/meeting3/photo2.jpg',
+      '/special-meetings/meeting3/photo3.jpg',
+      '/special-meetings/meeting3/photo4.jpg',
+      '/special-meetings/meeting3/photo5.jpg',
+      '/special-meetings/meeting3/photo6.jpg',
+      '/special-meetings/meeting3/photo7.jpg',
+    ],
+  },
+  {
+    id: 4,
+    title: 'போதகர் டேவிட்சாம் ஜாய்சன் அவர்களுடன் பெந்தெகொஸ்தே திருவிழா மற்றும் சிறப்பு ஞாயிறு ஆராதனை',
+    photos: [
+      '/special-meetings/meeting4/photo1.jpg',
+      '/special-meetings/meeting4/photo2.jpg',
+      '/special-meetings/meeting4/photo3.jpg',
+    ],
+    sessions: [
+      {
+        label: 'பெந்தெகொஸ்தே திருவிழா',
+        ytId: 'I9W7UTpLKXw',
+        description: 'பரிசுத்த ஆவியானவரின் வல்லமையையும் பிரசன்னத்தையும் கொண்டாடும் ஆவிக்குரிய பெந்தெகொஸ்தே திருவிழா ஆராதனை. சபை மக்கள் எதிர்பார்ப்போடு கூடிவந்து, மகிழ்ச்சியோடு ஆராதித்து, புதுப்பித்தல், ஒற்றுமை மற்றும் தைரியமான விசுவாசத்தை நோக்கி இதயங்களை அழைக்கும் வார்த்தையைப் பெற்றுக் கொண்டனர்.',
+      },
+      {
+        label: 'சிறப்பு ஞாயிறு ஆராதனை',
+        ytId: 'pUUAzPA6Q8c',
+        description: 'போதகர் டேவிட்சாம் ஜாய்சன் அவர்கள் ஞாயிறு சிறப்பு ஆராதனையில் தேவ வார்த்தையிலிருந்து நடைமுறை ஊக்கத்தையும் இதயப்பூர்வமான ஆராதனையையும் வழங்கினார். இந்த செய்தி விசுவாசிகளை புதிய அர்ப்பணிப்புடன் நடக்கவும், ஒவ்வொரு காலத்திலும் கர்த்தருடைய கிரியைகளுக்காக அவரை நம்பவும் பலப்படுத்தியது.',
+      },
+    ],
+  },
+  {
+    id: 5,
+    title: 'போதகர் ஜோயல் தாமஸ்ராஜ் அவர்களுடன் எழுப்புதல் வார்த்தை & ஆராதனை',
+    ytId: '7nuz6nZYsQI',
+    description: 'போதகர் ஜோயல் தாமஸ்ராஜ் அவர்கள் தெளிவோடும் உறுதியோடும் ஊழியஞ்செய்து, எழுப்புதலின் பொருத்தமான வார்த்தையைக் கொண்டு வந்தார். ஆராதனை ஆழமான விசுவாசம், ஜெபம் மற்றும் சபை மக்களிடையே தேவ பிரசன்னத்திற்கான புதிய தாகத்தால் நிறைந்தது.',
+    photos: [
+      '/special-meetings/meeting5/photo1.jpg',
+      '/special-meetings/meeting5/photo2.jpg',
+      '/special-meetings/meeting5/photo3.jpg',
+      '/special-meetings/meeting5/photo4.jpg',
+      '/special-meetings/meeting5/photo5.jpg',
+    ],
+  },
+  {
+    id: 6,
+    title: 'தீர்க்கதரிசி ஆரோன் வினோத் அவர்களுடன் சிறப்பு தீர்க்கதரிசன எழுப்புதல் & குருத்தோலை ஞாயிறு',
+    photos: [
+      '/special-meetings/meeting6/photo1.jpg',
+      '/special-meetings/meeting6/photo2.jpg',
+      '/special-meetings/meeting6/photo3.jpg',
+      '/special-meetings/meeting6/photo4.jpg',
+      '/special-meetings/meeting6/photo5.jpg',
+    ],
+    sessions: [
+      {
+        label: 'தீர்க்கதரிசன எழுப்புதல்',
+        ytId: 'OGG6IRLEPpk',
+        description: 'தேவனுடைய ஊழியர்கள் மூலமாக கர்த்தருடைய சத்தம் கேட்கப்பட்ட ஒரு தீர்க்கதரிசன கூடுகை. இந்த கூட்டம் விசுவாசிகளுக்கு வழிநடத்துதலையும், ஊக்கத்தையும், புதிய அக்கினியையும் கொண்டு வந்தது, பலர் தனிப்பட்ட விடுதலையை அனுபவித்தனர்.',
+      },
+      {
+        label: 'குருத்தோலை ஞாயிறு',
+        ytId: 'VfxL550hYNg',
+        description: 'இயேசு எருசலேமுக்குள் வெற்றிகரமாக நுழைந்ததை நினைவுகூரும் இந்த குருத்தோலை ஞாயிறு ஆராதனை, ராஜாதி ராஜாவின் மகிழ்ச்சியான கொண்டாட்டமாக இருந்தது. சபை மக்கள் உயிர்த்தெழுதலின் வெற்றியை எதிர்பார்த்து ஒன்றாக ஆராதித்தனர்.',
+      },
+    ],
+  },
+  {
+    id: 7,
+    title: 'பென்னி ஜான் ஜோசப் அவர்களுடன் பிரேக்த்ரூ ஆராதனை இரவு',
+    ytId: 'K9wxb_oXWsw',
+    description: 'கட்டுகள் உடைக்கப்பட்டு பாரங்கள் நீக்கப்பட்ட ஒரு ஆழமான ஆராதனை மற்றும் பரிந்துரை ஜெப இரவு. விசுவாசிகள் வாழ்க்கையின் ஒவ்வொரு பகுதியிலும் தனிப்பட்ட மற்றும் சபை ரீதியான விடுதலையை நம்பி, ஜெபத்தில் ஒருமித்து நின்றனர்.',
+    photos: [
+      '/special-meetings/meeting7/photo1.jpg',
+      '/special-meetings/meeting7/photo2.jpg',
+      '/special-meetings/meeting7/photo3.jpg',
+      '/special-meetings/meeting7/photo4.jpg',
+      '/special-meetings/meeting7/photo5.jpg',
+      '/special-meetings/meeting7/photo6.jpg',
+    ],
+  },
+  {
+    id: 8,
+    title: 'குடும்ப ஆசீர்வாத கூடுகை 2024',
+    photos: [
+      '/special-meetings/meeting8/photo1.jpg',
+      '/special-meetings/meeting8/photo2.jpg',
+      '/special-meetings/meeting8/photo3.jpg',
+      '/special-meetings/meeting8/photo4.jpg',
+      '/special-meetings/meeting8/photo5.jpg',
+      '/special-meetings/meeting8/photo6.jpg',
+      '/special-meetings/meeting8/photo7.jpg',
+      '/special-meetings/meeting8/photo8.jpg',
+      '/special-meetings/meeting8/photo9.jpg',
+      '/special-meetings/meeting8/photo10.jpg',
+    ],
+    sessions: [
+      {
+        label: 'காலை அமர்வு',
+        ytId: '3OqCpiM75s0',
+        description: 'குடும்ப ஆசீர்வாத கூடுகை 2024 இன் காலை அமர்வு ஆராதனை, ஜெபம் மற்றும் குடும்பங்களுக்கான பிரத்யேக வார்த்தையுடன் தொடங்கியது. இது ஒவ்வொரு குடும்பத்தையும் ஒன்றாக கடவுளைத் தேடவும், அவரது வழிகாட்டுதலைப் பெறவும், விசுவாசம், அன்பு மற்றும் கீழ்ப்படிதலின் மேல் தங்கள் வாழ்க்கையை உருவாக்கவும் அழைத்தது.',
+      },
+      {
+        label: 'மாலை அமர்வு',
+        ytId: 'PT93qTlPPjo',
+        description: 'மாலை அமர்வு இந்த கூடுகையை இன்னும் ஆழமான அர்ப்பணிப்பு, ஜெபம் மற்றும் ஆசீர்வாதத்திற்குள் வழிநடத்தியது. குடும்பங்கள் தங்கள் தேவைகளை கர்த்தரிடம் ஒப்புவிக்கவும், உறவுகளை பலப்படுத்தவும், அமைதி, சுகம் மற்றும் நிலையான ஆசீர்வாதங்களுக்காக அவரை நம்பவும் ஊக்குவிக்கப்பட்டன.',
+      },
+    ],
+  },
+  {
+    id: 9,
+    title: 'எழுத்தாளர் K.A ஆபிரகாம் அவர்களுடன் ஜெப மாத சிறப்பு கூட்டம் நாள்-1 & 2',
+    photos: [
+      '/special-meetings/meeting9/photo1.jpg',
+      '/special-meetings/meeting9/photo2.jpg',
+      '/special-meetings/meeting9/photo3.jpg',
+      '/special-meetings/meeting9/photo4.jpg',
+      '/special-meetings/meeting9/photo5.jpg',
+    ],
+    sessions: [
+      {
+        label: 'நாள் 1',
+        ytId: 'DNnbwlOfDC0',
+        description: 'சுவிசேஷகர் K.A. ஆபிரகாம் அவர்களுடனான ஜெப மாதத் தொடரின் முதல் நாள் பரிந்துரை மற்றும் விசுவாசத்தின் வலுவான அடித்தளத்தை அமைத்தது. மாலை முழுவதும் சக்திவாய்ந்த ஜெபங்கள், விசுவாச அறிக்கை மற்றும் சபை மக்களிடையே பரிசுத்த ஆவியானவரின் அசைவாடுதல் நிறைந்திருந்தது.',
+      },
+      {
+        label: 'நாள் 2',
+        ytId: 'oNbbb_cyMvE',
+        description: 'ஜெப மாதத் தொடரைத் தொடர்ந்து, K.A. ஆபிரகாம் அவர்களுடனான 2ஆம் நாள் ஆவியானவரின் இன்னும் ஆழமான அசைவாடுதலைக் கண்டது. ஜெபங்கள் தீவிரமடைந்தன மற்றும் பலர் சுகமடைதல், விடுதலை மற்றும் பரிசுத்த ஆவியானவரின் புதிய அபிஷேகத்தை பெற்றதாக சாட்சி கூறினர்.',
+      },
+    ],
+  },
+];

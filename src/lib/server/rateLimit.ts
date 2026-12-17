@@ -1,4 +1,6 @@
+import 'server-only';
 import crypto from 'node:crypto';
+import net from 'node:net';
 import { getSupabaseAdmin } from './supabaseAdmin';
 import { logStructured } from './logger';
 
@@ -16,46 +18,52 @@ export interface RateLimitResult {
 const MEMORY_LIMIT_MAX_KEYS = 2000;
 const memoryBuckets = new Map<string, MemoryBucket>();
 
-// Unpredictable per-process fallback secret if no env secret is configured locally
+// Unpredictable per-process fallback secret if RATE_LIMIT_SECRET is not configured
 const EPHEMERAL_PROCESS_SALT = crypto.randomBytes(32).toString('hex');
+let warnedMissingSecret = false;
 
 function getHmacSecret(): string {
-  return (
-    process.env.RATE_LIMIT_SECRET ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.CRON_SECRET ||
-    EPHEMERAL_PROCESS_SALT
-  );
+  const secret = process.env.RATE_LIMIT_SECRET;
+  if (secret) return secret;
+
+  if (!warnedMissingSecret && process.env.NODE_ENV === 'production') {
+    warnedMissingSecret = true;
+    logStructured('warn', { event: 'rate_limit_secret_missing' });
+  }
+  return EPHEMERAL_PROCESS_SALT;
 }
 
 /**
  * Extract trusted client IP without honoring spoofable leftmost `X-Forwarded-For` values.
  * On Vercel, `x-vercel-forwarded-for` is edge-injected and tamper-resistant.
  * Outside Vercel, only trust `x-real-ip` or rightmost proxy hop when `TRUST_PROXY_HEADERS=1`.
+ * Falls back to a shared untrusted bucket so attackers cannot bypass limits by rotating User-Agent.
  */
 function extractTrustedClientIdentifier(request: Request): string {
   const vercelFwd = request.headers.get('x-vercel-forwarded-for');
   if (vercelFwd) {
     const first = vercelFwd.split(',')[0]?.trim();
-    if (first) return `ip:${first}`;
+    if (first && net.isIP(first) !== 0) return `ip:${first}`;
+  }
+
+  if (process.env.VERCEL === '1') {
+    const vercelRealIp = request.headers.get('x-real-ip')?.trim();
+    if (vercelRealIp && net.isIP(vercelRealIp) !== 0) return `ip:${vercelRealIp}`;
   }
 
   if (process.env.VERCEL !== '1' && process.env.TRUST_PROXY_HEADERS === '1') {
     const realIp = request.headers.get('x-real-ip')?.trim();
-    if (realIp) return `ip:${realIp}`;
+    if (realIp && net.isIP(realIp) !== 0) return `ip:${realIp}`;
 
     const forwardedFor = request.headers.get('x-forwarded-for');
     if (forwardedFor) {
       const hops = forwardedFor.split(',').map((s) => s.trim()).filter(Boolean);
       const lastHop = hops[hops.length - 1];
-      if (lastHop) return `ip:${lastHop}`;
+      if (lastHop && net.isIP(lastHop) !== 0) return `ip:${lastHop}`;
     }
   }
 
-  // Fallback fingerprint avoids collapsing all non-proxy requests into a single shared bucket
-  const ua = request.headers.get('user-agent')?.slice(0, 128) || 'no-ua';
-  const lang = request.headers.get('accept-language')?.slice(0, 32) || 'no-lang';
-  return `fp:${ua}|${lang}`;
+  return 'fp:untrusted';
 }
 
 /** Hash client identity using HMAC-SHA256 for privacy-preserving rate limiting & audit logs. */
@@ -153,5 +161,66 @@ export async function checkRateLimit(
       code: err instanceof Error ? err.name : 'RATE_LIMIT_ERROR',
     });
     return checkMemoryRateLimit(key, max, windowSeconds);
+  }
+}
+
+export interface RateLimitCheck {
+  key: string;
+  max: number;
+  windowSeconds: number;
+}
+
+export interface NamedRateLimitResult extends RateLimitResult {
+  key: string;
+}
+
+/**
+ * Evaluate multiple rate-limit buckets in a single PostgreSQL round-trip via `consume_rate_limits`.
+ * Short-circuits on the first blocked check so rejected requests do not burn downstream quotas.
+ * Falls back gracefully to sequential `checkRateLimit` if the batch RPC is not yet deployed.
+ */
+export async function checkRateLimits(
+  checks: RateLimitCheck[]
+): Promise<NamedRateLimitResult[]> {
+  if (checks.length === 0) return [];
+
+  const supabase = getSupabaseAdmin();
+  if (!supabase) {
+    const results: NamedRateLimitResult[] = [];
+    for (const c of checks) {
+      const res = checkMemoryRateLimit(c.key, c.max, c.windowSeconds);
+      results.push({ key: c.key, ...res });
+      if (!res.allowed) break;
+    }
+    return results;
+  }
+
+  try {
+    const { data, error } = await supabase.rpc('consume_rate_limits', {
+      p_checks: checks.map((c) => ({
+        key: c.key,
+        max: c.max,
+        window_seconds: c.windowSeconds,
+      })),
+    });
+
+    if (error || !Array.isArray(data) || data.length === 0) {
+      const fallback: NamedRateLimitResult[] = [];
+      for (const c of checks) {
+        const res = await checkRateLimit(c.key, c.max, c.windowSeconds);
+        fallback.push({ key: c.key, ...res });
+        if (!res.allowed) break;
+      }
+      return fallback;
+    }
+
+    return data.map((row: { key?: string; allowed?: boolean; remaining?: number; retry_after_seconds?: number }) => ({
+      key: String(row.key ?? ''),
+      allowed: Boolean(row.allowed),
+      remaining: Number(row.remaining ?? 0),
+      retryAfterSeconds: Number(row.retry_after_seconds ?? 0),
+    }));
+  } catch {
+    return checks.map((c) => ({ key: c.key, ...checkMemoryRateLimit(c.key, c.max, c.windowSeconds) }));
   }
 }

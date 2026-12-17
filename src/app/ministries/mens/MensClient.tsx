@@ -5,7 +5,7 @@ import Link from 'next/link';
 import styles from '../ministry-detail.module.css';
 import ScrollReveal from '@/components/ui/ScrollReveal';
 import dynamic from 'next/dynamic';
-const PhotoCarousel = dynamic(() => import('@/components/ui/PhotoCarousel'), { ssr: false });
+const PhotoCarousel = dynamic(() => import('@/components/ui/PhotoCarousel'), { ssr: true });
 import { useLang } from '@/components/LangContext';
 
 const mensImages = [
@@ -56,7 +56,7 @@ export default function MensMinistryPage() {
           <div className={styles.headerOverlay}></div>
         </div>
         <div className="container" style={{ position: 'relative', zIndex: 2 }}>
-          <ScrollReveal delay={100}>
+          <ScrollReveal immediate variant="blurIn">
             <div className={styles.secLabel}>{content.secLabel}</div>
             <h1>{content.title}</h1>
             <p className={styles.headerSubtext}>{content.subtext}</p>

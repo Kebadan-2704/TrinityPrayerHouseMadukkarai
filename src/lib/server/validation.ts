@@ -1,9 +1,51 @@
+import 'server-only';
 import { isValidEmail } from '../emailValidation';
 
 const BASE64URL_REGEX = /^[A-Za-z0-9\-_+=]+$/;
 const PHONE_REGEX = /^[+\d\s().-]{5,24}$/;
 const BIDI_ZERO_WIDTH_REGEX = /[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g;
 const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+const ALLOWED_PUSH_EXACT_HOSTS = new Set([
+  'fcm.googleapis.com',
+  'android.googleapis.com',
+  'updates.push.services.mozilla.com',
+  'push.services.mozilla.com',
+]);
+
+const ALLOWED_PUSH_SUFFIX_HOSTS = [
+  '.notify.windows.com',
+  '.push.apple.com',
+  '.push.samsungosp.com',
+  '.push.sec.samsung.com',
+];
+
+function isIpLiteralHostname(hostname: string): boolean {
+  const clean = hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(clean)) return true;
+  if (/^\d+$/.test(clean) || /^0x[0-9a-f]+$/i.test(clean)) return true;
+  if (clean.includes(':')) return true;
+  return false;
+}
+
+/**
+ * Restrict Web Push endpoints strictly to known browser push service providers
+ * over HTTPS port 443 to prevent SSRF and push-amplification abuse via cron delivery.
+ */
+export function isAllowedPushEndpointUrl(url: URL): boolean {
+  if (url.protocol !== 'https:' || url.username || url.password) return false;
+  if (url.port && url.port !== '443') return false;
+
+  const host = url.hostname.toLowerCase().replace(/\.+$/, '');
+  if (!host || isIpLiteralHostname(host)) return false;
+  if (ALLOWED_PUSH_EXACT_HOSTS.has(host)) return true;
+  return ALLOWED_PUSH_SUFFIX_HOSTS.some((suffix) => host.endsWith(suffix) && host.length > suffix.length);
+}
+
+function decodeBase64UrlByteLength(value: string): number {
+  const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
+  return Buffer.from(normalized, 'base64').length;
+}
 
 function hasPrototypePollutionKeys(value: unknown, depth = 0): boolean {
   if (depth > 6 || value === null || typeof value !== 'object') return false;
@@ -160,8 +202,8 @@ export function validatePushSubscription(body: unknown): ValidationOutcome<Valid
   } catch {
     return { ok: false, error: 'Invalid push endpoint URL.' };
   }
-  if (parsedUrl.protocol !== 'https:' || parsedUrl.username || parsedUrl.password) {
-    return { ok: false, error: 'Push endpoint must use HTTPS.' };
+  if (!isAllowedPushEndpointUrl(parsedUrl)) {
+    return { ok: false, error: 'Unsupported push endpoint provider.' };
   }
 
   const keys = Object.hasOwn(record, 'keys') ? readPlainRecord(record.keys) : null;
@@ -178,7 +220,9 @@ export function validatePushSubscription(body: unknown): ValidationOutcome<Valid
     p256dh.length > 256 ||
     auth.length > 128 ||
     !BASE64URL_REGEX.test(p256dh) ||
-    !BASE64URL_REGEX.test(auth)
+    !BASE64URL_REGEX.test(auth) ||
+    decodeBase64UrlByteLength(p256dh) < 65 ||
+    decodeBase64UrlByteLength(auth) < 16
   ) {
     return { ok: false, error: 'Invalid push encryption keys.' };
   }

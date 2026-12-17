@@ -7,6 +7,7 @@ import ScrollReveal from '@/components/ui/ScrollReveal';
 import { Video, Clock, Calendar } from 'lucide-react';
 import Image from 'next/image';
 import { useLang } from '@/components/LangContext';
+import { getIstParts, isDailyMeetBannerActive, getMeetNextCheckDelayMs } from '@/lib/istSchedule';
 
 // ── LOCAL TRANSLATIONS ────────────────────────────────────────────────────────
 const localTranslations = {
@@ -61,26 +62,15 @@ export default function OnlineMeet() {
   const content = localTranslations[lang] || localTranslations.en;
 
   useEffect(() => {
+    let timerId: ReturnType<typeof setTimeout>;
     const checkTime = () => {
-      const now = new Date();
-      const istString = now.toLocaleString("en-US", {timeZone: "Asia/Kolkata"});
-      const istTime = new Date(istString);
-      
-      const hours = istTime.getHours();
-      const minutes = istTime.getMinutes();
-      const day = istTime.getDay();
-
-      // Between 8:50 PM and 10:00 PM (20:50 - 21:59) from Monday (1) to Saturday (6)
-      if (day !== 0 && ((hours === 20 && minutes >= 50) || hours === 21)) {
-        setIsMeetActive(true);
-      } else {
-        setIsMeetActive(false);
-      }
+      const parts = getIstParts();
+      setIsMeetActive(isDailyMeetBannerActive(parts));
+      timerId = setTimeout(checkTime, getMeetNextCheckDelayMs(parts));
     };
 
     checkTime();
-    const interval = setInterval(checkTime, 60000); // Check every minute
-    return () => clearInterval(interval);
+    return () => clearTimeout(timerId);
   }, []);
 
   return (
@@ -101,7 +91,7 @@ export default function OnlineMeet() {
           <div className={styles.headerOverlay}></div>
         </div>
         <div className="container" style={{ position: 'relative', zIndex: 2 }}>
-          <ScrollReveal delay={100}>
+          <ScrollReveal immediate variant="blurIn">
             {isMeetActive ? (
               <div className={styles.liveBadge} style={{ margin: '0 auto 1.5rem', display: 'inline-flex' }}>
                 <span className={styles.liveBadgeDot}></span> {content.liveNow}

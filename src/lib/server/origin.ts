@@ -1,3 +1,5 @@
+import 'server-only';
+
 function extractHostname(urlOrHost: string | null): string | null {
   if (!urlOrHost) return null;
   const trimmed = urlOrHost.normalize('NFKC').trim().toLowerCase();
@@ -26,13 +28,14 @@ function getAllowedHosts(request: Request): Set<string> {
     if (host) allowedHosts.add(host);
   }
 
-  // Only inspect request `host` (or Vercel-managed `x-forwarded-host`) — never arbitrary untrusted proxy headers
-  const reqHost = extractHostname(
-    process.env.VERCEL === '1'
-      ? request.headers.get('x-forwarded-host') || request.headers.get('host')
-      : request.headers.get('host')
-  );
-  if (reqHost) allowedHosts.add(reqHost);
+  // Only allow localhost/loopback dynamically in non-production environments.
+  // In production, never add arbitrary Request `Host` headers to prevent Host Header / DNS rebinding bypasses.
+  if (process.env.NODE_ENV !== 'production') {
+    const reqHost = extractHostname(request.headers.get('host'));
+    if (reqHost && /^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(reqHost)) {
+      allowedHosts.add(reqHost);
+    }
+  }
 
   return allowedHosts;
 }

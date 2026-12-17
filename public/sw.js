@@ -1,4 +1,6 @@
-const CACHE_NAME = 'tph-shell-v5';
+const CACHE_NAME = 'tph-shell-v7';
+const MAX_DYNAMIC_CACHE_ENTRIES = 40;
+const NAV_NETWORK_TIMEOUT_MS = 2500;
 const ASSETS_TO_CACHE = [
   '/manifest.json',
   '/tph-logo.png',
@@ -12,6 +14,20 @@ function sanitizeInternalPath(rawUrl) {
     return '/online-meet';
   }
   return rawUrl;
+}
+
+function shouldCacheResponse(res) {
+  if (!res || !res.ok || res.type !== 'basic') return false;
+  const cc = (res.headers.get('cache-control') || '').toLowerCase();
+  return !cc.includes('no-store');
+}
+
+async function trimCache(cache) {
+  const keys = await cache.keys();
+  const dynamicKeys = keys.filter((req) => !ASSETS_TO_CACHE.includes(new URL(req.url).pathname));
+  if (dynamicKeys.length <= MAX_DYNAMIC_CACHE_ENTRIES) return;
+  const excess = dynamicKeys.length - MAX_DYNAMIC_CACHE_ENTRIES;
+  await Promise.all(dynamicKeys.slice(0, excess).map((k) => cache.delete(k)));
 }
 
 self.addEventListener('install', (event) => {
@@ -54,9 +70,12 @@ self.addEventListener('fetch', (event) => {
       caches.match(request).then((cached) => {
         if (cached) return cached;
         return fetch(request).then((res) => {
-          if (res.ok && res.type === 'basic') {
+          if (shouldCacheResponse(res)) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            caches.open(CACHE_NAME).then(async (cache) => {
+              await cache.put(request, copy);
+              await trimCache(cache);
+            });
           }
           return res;
         });
@@ -65,20 +84,39 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first with navigation preload & offline fallback for HTML navigation requests
+  // Network-first with fast timeout fallback to cache for HTML navigation requests
   if (request.mode === 'navigate') {
     event.respondWith(
       (async () => {
-        try {
+        const cached = await caches.match(request);
+        const networkPromise = (async () => {
           const preload = await event.preloadResponse;
           const res = preload || (await fetch(request));
-          if (res.ok && res.type === 'basic') {
+          if (shouldCacheResponse(res)) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            caches.open(CACHE_NAME).then(async (cache) => {
+              await cache.put(request, copy);
+              await trimCache(cache);
+            });
           }
           return res;
+        })();
+
+        if (!cached) {
+          try {
+            return await networkPromise;
+          } catch {
+            return Response.error();
+          }
+        }
+
+        try {
+          return await Promise.race([
+            networkPromise,
+            new Promise((resolve) => setTimeout(() => resolve(cached), NAV_NETWORK_TIMEOUT_MS)),
+          ]);
         } catch {
-          return (await caches.match(request)) || Response.error();
+          return cached;
         }
       })()
     );

@@ -1,7 +1,8 @@
 const CHANNEL_ID = 'UCSkJ9TGwrQNb0CJdP4lwItw';
 const UPLOADS_PLAYLIST_ID = 'UUSkJ9TGwrQNb0CJdP4lwItw';
-const FETCH_TIMEOUT_MS = 8000;
+const FETCH_TIMEOUT_MS = 4500;
 const MAX_FEED_BYTES = 512 * 1024;
+const RAW_CACHE_TTL_MS = 60 * 60 * 1000;
 const YOUTUBE_VIDEO_ID_RE = /^[A-Za-z0-9_-]{6,20}$/;
 
 /** Validate YouTube video IDs strictly before interpolating into embed or thumbnail URLs. */
@@ -21,6 +22,7 @@ export type Sermon = {
   title: string;
   date: string;
   displayTitle: string;
+  isoDate?: string;
 };
 
 type RawSermon = {
@@ -64,6 +66,9 @@ type YouTubeVideoItem = {
 type YouTubeVideoResponse = {
   items?: YouTubeVideoItem[];
 };
+
+let rawSermonsCache: { data: RawSermon[]; expiresAt: number } | null = null;
+let inflightRawFetch: Promise<RawSermon[]> | null = null;
 
 function decodeXml(value: string): string {
   return value
@@ -159,15 +164,19 @@ function formatSermons(sermons: RawSermon[], liveReplayBufferHours: number): Ser
     })
     .map((sermon) => {
       const displayTitle = cleanTitle(sermon.title);
+      const validDate = Number.isNaN(sermon.publishedDate.getTime()) ? null : sermon.publishedDate;
       return {
         videoId: sermon.videoId,
         title: displayTitle,
-        date: sermon.publishedDate.toLocaleDateString('en-US', {
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric',
-        }),
+        date: validDate
+          ? validDate.toLocaleDateString('en-US', {
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric',
+            })
+          : '',
         displayTitle,
+        isoDate: validDate ? validDate.toISOString() : undefined,
       };
     });
 }
@@ -186,24 +195,21 @@ async function getYouTubeVideoDetails(apiKey: string, videoIds: string[]) {
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
 
-    if (!response.ok) {
-      throw new Error(`YouTube videos API ${response.status} ${response.statusText}`);
-    }
+  if (!response.ok) {
+    throw new Error(`YouTube videos API ${response.status} ${response.statusText}`);
+  }
 
   const data = (await response.json()) as YouTubeVideoResponse;
   const items = Array.isArray(data.items) ? data.items : [];
   return new Map(items.flatMap((item) => (item.id ? [[item.id, item]] : [])));
 }
 
-async function getSermonsFromYouTubeApi(
-  apiKey: string,
-  count: number,
-  liveReplayBufferHours: number
-): Promise<RawSermon[]> {
+async function getSermonsFromYouTubeApi(apiKey: string): Promise<RawSermon[]> {
   const sermons: RawSermon[] = [];
   let pageToken = '';
   let pageCount = 0;
 
+  // Fetch canonical 50-item batches so Home, Sermons, and /api/latest-sermon share the exact same Next.js fetch cache keys.
   while (pageCount < 2) {
     const params = new URLSearchParams({
       part: 'snippet',
@@ -238,7 +244,7 @@ async function getSermonsFromYouTubeApi(
         return {
           videoId,
           title: String(snippet.title ?? ''),
-          publishedDate: new Date(snippet.publishedAt ?? ''),
+          publishedDate: parseDate(snippet.publishedAt) ?? new Date(0),
           actualStartTime: parseDate(liveStreamingDetails.actualStartTime),
           actualEndTime: parseDate(liveStreamingDetails.actualEndTime),
           scheduledStartTime: parseDate(liveStreamingDetails.scheduledStartTime),
@@ -250,12 +256,50 @@ async function getSermonsFromYouTubeApi(
     pageCount += 1;
     pageToken = data.nextPageToken ?? '';
 
-    if (!pageToken || formatSermons(sermons, liveReplayBufferHours).length >= count) {
+    if (!pageToken || pageCount >= 2 || formatSermons(sermons, 0.1).length >= 12) {
       break;
     }
   }
 
   return sermons;
+}
+
+/** Stream-read response body up to `maxBytes` to prevent memory amplification from chunked feeds. */
+async function readBoundedText(response: Response, maxBytes: number): Promise<string> {
+  const contentLength = Number(response.headers.get('content-length') ?? 0);
+  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+    throw new Error(`YouTube feed exceeded size limit: ${contentLength}`);
+  }
+
+  if (!response.body) {
+    return (await response.text()).slice(0, maxBytes);
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (!value) continue;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      const keep = value.byteLength - (total - maxBytes);
+      if (keep > 0) chunks.push(value.subarray(0, keep));
+      await reader.cancel().catch(() => {});
+      break;
+    }
+    chunks.push(value);
+  }
+
+  const merged = new Uint8Array(Math.min(total, maxBytes));
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder('utf-8').decode(merged);
 }
 
 async function getSermonsFromPublicFeed(): Promise<RawSermon[]> {
@@ -268,12 +312,7 @@ async function getSermonsFromPublicFeed(): Promise<RawSermon[]> {
     throw new Error(`YouTube feed ${response.status} ${response.statusText}`);
   }
 
-  const contentLength = Number(response.headers.get('content-length') ?? 0);
-  if (Number.isFinite(contentLength) && contentLength > MAX_FEED_BYTES) {
-    throw new Error(`YouTube feed exceeded size limit: ${contentLength}`);
-  }
-
-  const xml = (await response.text()).slice(0, MAX_FEED_BYTES);
+  const xml = await readBoundedText(response, MAX_FEED_BYTES);
   const entries = xml.match(/<entry>[\s\S]*?<\/entry>/g) ?? [];
 
   return entries.map((entry): RawSermon => {
@@ -285,42 +324,60 @@ async function getSermonsFromPublicFeed(): Promise<RawSermon[]> {
     return {
       videoId: decodeXml(videoId),
       title: decodeXml(title),
-      publishedDate: new Date(decodeXml(published)),
+      publishedDate: parseDate(decodeXml(published)) ?? new Date(0),
       link: decodeXml(link),
     };
   });
 }
 
-/** Fetch filtered sermons from YouTube Data API or RSS feed fallback with ISR caching and request timeouts. */
+async function loadSharedRawSermons(): Promise<RawSermon[]> {
+  const now = Date.now();
+  if (rawSermonsCache && rawSermonsCache.expiresAt > now) {
+    return rawSermonsCache.data;
+  }
+  if (inflightRawFetch) {
+    return inflightRawFetch;
+  }
+
+  inflightRawFetch = (async () => {
+    const apiKey = process.env.YOUTUBE_API_KEY;
+    if (apiKey) {
+      try {
+        const apiSermons = await getSermonsFromYouTubeApi(apiKey);
+        if (apiSermons.length > 0) {
+          rawSermonsCache = { data: apiSermons, expiresAt: Date.now() + RAW_CACHE_TTL_MS };
+          return apiSermons;
+        }
+      } catch (error) {
+        console.error('Error fetching sermons from YouTube API:', error);
+      }
+    }
+
+    const feedSermons = await getSermonsFromPublicFeed();
+    rawSermonsCache = { data: feedSermons, expiresAt: Date.now() + RAW_CACHE_TTL_MS };
+    return feedSermons;
+  })().finally(() => {
+    inflightRawFetch = null;
+  });
+
+  return inflightRawFetch;
+}
+
+/** Fetch filtered sermons from YouTube Data API or RSS feed fallback with shared cache & request deduplication. */
 export async function getSermons(options?: {
   count?: number;
   liveReplayBufferHours?: number;
 }): Promise<{ latest: Sermon; archive: Sermon[] }> {
   const count = options?.count ?? 10;
   const liveReplayBufferHours = options?.liveReplayBufferHours ?? 4;
-  const apiKey = process.env.YOUTUBE_API_KEY;
 
   try {
-    if (apiKey) {
-      const apiSermons = formatSermons(
-        await getSermonsFromYouTubeApi(apiKey, count, liveReplayBufferHours),
-        liveReplayBufferHours
-      );
-      if (apiSermons.length > 0) {
-        const archive = apiSermons.slice(0, count);
-        return { latest: archive[0], archive };
-      }
-    }
+    const rawSermons = await loadSharedRawSermons();
+    const formatted = formatSermons(rawSermons, liveReplayBufferHours);
+    const archive = formatted.slice(0, count);
+    return { latest: archive[0] ?? FALLBACK_SERMON, archive: archive.length > 0 ? archive : [FALLBACK_SERMON] };
   } catch (error) {
-    console.error('Error fetching sermons from YouTube API:', error);
-  }
-
-  try {
-    const feedSermons = formatSermons(await getSermonsFromPublicFeed(), liveReplayBufferHours);
-    const archive = feedSermons.slice(0, count);
-    return { latest: archive[0] ?? FALLBACK_SERMON, archive };
-  } catch (error) {
-    console.error('Error fetching sermons from YouTube feed:', error);
+    console.error('Error fetching sermons:', error);
     return { latest: FALLBACK_SERMON, archive: [FALLBACK_SERMON] };
   }
 }

@@ -1,0 +1,176 @@
+import type { Meeting } from './meetingsData.types';
+
+export const meetingsHi: Meeting[] = [
+  {
+    id: 1,
+    title: '50वें वर्ष का दर्शन दिवस धन्यवाद सेवा',
+    ytId: 'sHjLhuEItM0',
+    description: 'भगवान द्वारा पहली बार रेव. डेवी सत्यनाथन अतिशयाराज को इस सेवकाई का दर्शन दिए जाने के 50 वर्ष पूरे होने के उपलक्ष्य में एक ऐतिहासिक उत्सव। मडुक्करै की तलहटी में पांच दशकों की सेवकाई के दौरान ईश्वर की वफादारी को याद करते हुए मंडली हार्दिक धन्यवाद के साथ एकत्रित हुई।',
+    photos: [
+      '/special-meetings/meeting1/photo1.jpg',
+      '/special-meetings/meeting1/photo2.jpg',
+      { src: '/special-meetings/meeting1/photo3.jpg', objectPosition: 'center top' },
+      '/special-meetings/meeting1/photo4.jpg',
+      '/special-meetings/meeting1/photo5.jpg',
+      '/special-meetings/meeting1/photo6.jpg',
+      '/special-meetings/meeting1/photo7.jpg',
+      '/special-meetings/meeting1/photo8.jpg',
+      '/special-meetings/meeting1/photo9.jpg',
+      '/special-meetings/meeting1/photo10.jpg',
+    ],
+  },
+  {
+    id: 2,
+    title: 'मरावेन लाइव स्तुति और आराधना',
+    ytId: 'bwTC3XHRVxo',
+    description: 'जीवंत स्तुति और आराधना की एक विद्युतमयी शाम जिसने परमेश्वर की उपस्थिति को शक्तिशाली तरीके से आकर्षित किया। जब मंडली ने केवल सच्ची आराधना में मिलने वाले आनंद और स्वतंत्रता का अनुभव किया, तो उनके दिल आराधना में ऊपर उठ गए।',
+    photos: [
+      { src: '/special-meetings/meeting2/photo1.jpg', objectPosition: 'center center' },
+      { src: '/special-meetings/meeting2/photo2.jpg', objectPosition: 'center 30%' },
+      { src: '/special-meetings/meeting2/photo3.jpg', objectPosition: 'center center' },
+      { src: '/special-meetings/meeting2/photo4.jpg', objectPosition: 'center center' },
+      { src: '/special-meetings/meeting2/photo5.jpg', objectPosition: 'center center' },
+      { src: '/special-meetings/meeting2/photo6.jpg', objectPosition: 'center center' },
+      { src: '/special-meetings/meeting2/photo7.jpg', objectPosition: 'center center' },
+      { src: '/special-meetings/meeting2/photo8.jpg', objectPosition: 'center center' },
+      { src: '/special-meetings/meeting2/photo9.jpg', objectPosition: 'center center' },
+    ],
+  },
+  {
+    id: 3,
+    title: 'पुनरुत्थान वचन और आराधना रात्रि',
+    ytId: 'auok0w_qM-E',
+    description: 'पुनरुत्थान के लिए अलग रखी गई एक रात — अभिषेकपूर्ण उपदेश और आत्मा के नेतृत्व वाली आराधना का एक अनूठा संगम जिसने एकत्रित हुए सभी लोगों के दिलों को झकझोर दिया। इस विशेष शाम को नवीनीकरण और पुनर्समर्पण की गवाहियों ने चिह्नित किया।',
+    photos: [
+      '/special-meetings/meeting3/photo1.jpg',
+      '/special-meetings/meeting3/photo2.jpg',
+      '/special-meetings/meeting3/photo3.jpg',
+      '/special-meetings/meeting3/photo4.jpg',
+      '/special-meetings/meeting3/photo5.jpg',
+      '/special-meetings/meeting3/photo6.jpg',
+      '/special-meetings/meeting3/photo7.jpg',
+    ],
+  },
+  {
+    id: 4,
+    title: 'पादरी डेविडसैम जॉयसन के साथ पेंटेकोस्टल महोत्सव और विशेष रविवार सेवा',
+    photos: [
+      '/special-meetings/meeting4/photo1.jpg',
+      '/special-meetings/meeting4/photo2.jpg',
+      '/special-meetings/meeting4/photo3.jpg',
+    ],
+    sessions: [
+      {
+        label: 'पेंटेकोस्टल महोत्सव',
+        ytId: 'I9W7UTpLKXw',
+        description: 'पवित्र आत्मा की शक्ति और उपस्थिति का जश्न मनाने वाली एक आत्मा से भरी पेंटेकोस्टल महोत्सव सेवा। मंडली प्रत्याशा के साथ एकत्रित हुई, आनंद के साथ आराधना की और एक सामयिक वचन प्राप्त किया जिसने दिलों को नवीनीकरण, एकता और साहसी विश्वास की ओर बुलाया।',
+      },
+      {
+        label: 'विशेष रविवार सेवा',
+        ytId: 'pUUAzPA6Q8c',
+        description: 'पादरी डेविडसैम जॉयसन ने एक विशेष रविवार सेवा में सेवकाई की, जो हार्दिक आराधना और परमेश्वर के वचन से व्यावहारिक प्रोत्साहन द्वारा चिह्नित थी। इस संदेश ने विश्वासियों को नए समर्पण के साथ चलने और हर मौसम में प्रभु के कार्यों के लिए उन पर भरोसा करने के लिए मजबूत किया।',
+      },
+    ],
+  },
+  {
+    id: 5,
+    title: 'पादरी जोएल थॉमसराज द्वारा पुनरुत्थान वचन और आराधना',
+    ytId: '7nuz6nZYsQI',
+    description: 'पादरी जोएल थॉमसराज ने स्पष्टता और दृढ़ विश्वास के साथ सेवकाई की, और पुनरुत्थान का एक सामयिक वचन लेकर आए। यह सेवा गहरी आस्था, प्रार्थना और मंडली के बीच परमेश्वर की उपस्थिति के लिए एक नए जुनून द्वारा चिह्नित थी।',
+    photos: [
+      '/special-meetings/meeting5/photo1.jpg',
+      '/special-meetings/meeting5/photo2.jpg',
+      '/special-meetings/meeting5/photo3.jpg',
+      '/special-meetings/meeting5/photo4.jpg',
+      '/special-meetings/meeting5/photo5.jpg',
+    ],
+  },
+  {
+    id: 6,
+    title: 'भविष्यवक्ता हारून विनोद के साथ विशेष भविष्यसूचक पुनरुत्थान और खजूर रविवार',
+    photos: [
+      '/special-meetings/meeting6/photo1.jpg',
+      '/special-meetings/meeting6/photo2.jpg',
+      '/special-meetings/meeting6/photo3.jpg',
+      '/special-meetings/meeting6/photo4.jpg',
+      '/special-meetings/meeting6/photo5.jpg',
+    ],
+    sessions: [
+      {
+        label: 'भविष्यसूचक पुनरुत्थान',
+        ytId: 'OGG6IRLEPpk',
+        description: 'एक भविष्यसूचक सभा जहाँ परमेश्वर के सेवकों के माध्यम से उनकी आवाज़ सुनी गई। इस बैठक ने विश्वासियों को दिशा, प्रोत्साहन और नई आग प्रदान की, जिससे कई लोगों ने व्यक्तिगत सफलता का अनुभव किया।',
+      },
+      {
+        label: 'खजूर रविवार',
+        ytId: 'VfxL550hYNg',
+        description: 'यरूशलेम में यीशु के विजयी प्रवेश की याद में, यह खजूर रविवार सेवा राजाओं के राजा का एक आनंदमय उत्सव थी। पुनरुत्थान की विजय की प्रत्याशा में मंडली ने एक साथ मिलकर आराधना की।',
+      },
+    ],
+  },
+  {
+    id: 7,
+    title: 'बेनी जॉन जोसेफ के साथ ब्रेकथ्रू आराधना रात्रि',
+    ytId: 'K9wxb_oXWsw',
+    description: 'आराधना और मध्यस्थता की एक गहन रात जहाँ जंजीरें टूट गईं और बोझ हट गए। विश्वासियों ने जीवन के हर क्षेत्र में व्यक्तिगत और सामूहिक सफलताओं के लिए परमेश्वर पर भरोसा करते हुए एक साथ प्रार्थना की।',
+    photos: [
+      '/special-meetings/meeting7/photo1.jpg',
+      '/special-meetings/meeting7/photo2.jpg',
+      '/special-meetings/meeting7/photo3.jpg',
+      '/special-meetings/meeting7/photo4.jpg',
+      '/special-meetings/meeting7/photo5.jpg',
+      '/special-meetings/meeting7/photo6.jpg',
+    ],
+  },
+  {
+    id: 8,
+    title: 'पारिवारिक आशीर्वाद शिविर 2024',
+    photos: [
+      '/special-meetings/meeting8/photo1.jpg',
+      '/special-meetings/meeting8/photo2.jpg',
+      '/special-meetings/meeting8/photo3.jpg',
+      '/special-meetings/meeting8/photo4.jpg',
+      '/special-meetings/meeting8/photo5.jpg',
+      '/special-meetings/meeting8/photo6.jpg',
+      '/special-meetings/meeting8/photo7.jpg',
+      '/special-meetings/meeting8/photo8.jpg',
+      '/special-meetings/meeting8/photo9.jpg',
+      '/special-meetings/meeting8/photo10.jpg',
+    ],
+    sessions: [
+      {
+        label: 'सुबह का सत्र',
+        ytId: '3OqCpiM75s0',
+        description: 'पारिवारिक आशीर्वाद शिविर 2024 का सुबह का सत्र आराधना, प्रार्थना और घरों और परिवारों के लिए एक केंद्रित वचन के साथ शुरू हुआ। इसने हर परिवार को एक साथ परमेश्वर की खोज करने, उनका मार्गदर्शन प्राप्त करने और विश्वास, प्रेम और आज्ञाकारिता पर अपना जीवन बनाने के लिए आमंत्रित किया।',
+      },
+      {
+        label: 'शाम का सत्र',
+        ytId: 'PT93qTlPPjo',
+        description: 'शाम का सत्र शिविर को चिंतन, प्रतिबद्धता और आशीर्वाद के गहरे समय में ले गया। परिवारों को अपनी आवश्यकताओं को प्रभु को सौंपने, अपने संबंधों को मजबूत करने और शांति, चंगाई और स्थायी फल के लिए उन पर भरोसा करने के लिए प्रोत्साहित किया गया।',
+      },
+    ],
+  },
+  {
+    id: 9,
+    title: 'सुसमाचार प्रचारक के.ए. इब्राहीम के साथ प्रार्थना माह विशेष बैठक दिन 1 और 2',
+    photos: [
+      '/special-meetings/meeting9/photo1.jpg',
+      '/special-meetings/meeting9/photo2.jpg',
+      '/special-meetings/meeting9/photo3.jpg',
+      '/special-meetings/meeting9/photo4.jpg',
+      '/special-meetings/meeting9/photo5.jpg',
+    ],
+    sessions: [
+      {
+        label: 'दिन 1',
+        ytId: 'DNnbwlOfDC0',
+        description: 'सुसमाचार प्रचारक के.ए. इब्राहीम के साथ प्रार्थना माह श्रृंखला के पहले दिन ने मध्यस्थता और विश्वास की एक मजबूत नींव रखी। शाम शक्तिशाली प्रार्थनाओं, घोषणाओं और पूरी मंडली में पवित्र आत्मा की हलचल से भरी थी।',
+      },
+      {
+        label: 'दिन 2',
+        ytId: 'oNbbb_cyMvE',
+        description: 'प्रार्थना माह श्रृंखला को जारी रखते हुए, सुसमाचार प्रचारक के.ए. इब्राहीम के साथ दूसरे दिन आत्मा का और भी गहरा प्रभाव देखा गया। प्रार्थनाएं तेज हो गईं और कई लोगों ने चंगाई, उद्धार और पवित्र आत्मा के नए स्पर्श का अनुभव करने की गवाही दी।',
+      },
+    ],
+  },
+];

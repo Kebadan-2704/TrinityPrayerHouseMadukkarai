@@ -3,7 +3,6 @@
 import Image from 'next/image';
 import styles from './page.module.css';
 import ScrollReveal from '@/components/ui/ScrollReveal';
-import StaggeredText from '@/components/ui/StaggeredText';
 import SermonsClient from './SermonsClient';
 import { getSermons } from '@/lib/sermons';
 import { serializeJsonLd } from '@/lib/jsonLd';
@@ -20,8 +19,13 @@ export default async function Sermons() {
     name: 'Trinity Prayer House Sermons',
     description: 'Latest sermons and messages from Trinity Prayer House Madukkarai.',
     itemListElement: archive.map((sermon, index) => {
-      let isoDate = new Date().toISOString();
-      try { isoDate = new Date(sermon.date).toISOString(); } catch { /* ignore invalid date */ }
+      let isoDate = sermon.isoDate;
+      if (!isoDate) {
+        isoDate = new Date().toISOString();
+        try {
+          if (sermon.date) isoDate = new Date(sermon.date).toISOString();
+        } catch { /* ignore invalid date */ }
+      }
 
       return {
         '@type': 'ListItem',
@@ -53,14 +57,13 @@ export default async function Sermons() {
             <div className={styles.headerOverlay} />
           </div>
           <div className="container" style={{ position: 'relative', zIndex: 2 }}>
-            <ScrollReveal delay={80} variant="blurIn">
+            <ScrollReveal immediate variant="blurIn">
               <div className={styles.secLabel}>The Word</div>
               <h1>
-                <StaggeredText text="Sermons &" el="span" />{' '}
-                <i><StaggeredText text="Messages" el="span" /></i>
+                Sermons &amp; <i>Messages</i>
               </h1>
               <p className={styles.headerP}>
-                <StaggeredText text="Be transformed by the Word of God. Watch our latest messages and explore our library of sermons." el="span" />
+                Be transformed by the Word of God. Watch our latest messages and explore our library of sermons.
               </p>
             </ScrollReveal>
           </div>

@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { after, NextResponse } from 'next/server';
-import webpush from 'web-push';
+import { sendNotification, setVapidDetails } from 'web-push';
 import { getSupabaseAdmin } from '@/lib/server/supabaseAdmin';
 import { getClientIpHash } from '@/lib/server/rateLimit';
 import { logSecurityEvent } from '@/lib/server/audit';
@@ -11,6 +11,7 @@ export const maxDuration = 60;
 
 const PUSH_BATCH_SIZE = 25;
 const SUBSCRIPTIONS_PAGE_SIZE = 500;
+const DELETE_CHUNK_SIZE = 100;
 
 function verifyBearerSecret(authHeader: string | null, expectedSecret: string): boolean {
   if (!authHeader || !authHeader.startsWith('Bearer ')) return false;
@@ -26,7 +27,7 @@ function configureWebPush(): boolean {
 
   if (!publicKey || !privateKey) return false;
 
-  webpush.setVapidDetails('mailto:contact@trinityprayerhouse.com', publicKey, privateKey);
+  setVapidDetails('mailto:contact@trinityprayerhouse.com', publicKey, privateKey);
   return true;
 }
 
@@ -66,14 +67,20 @@ export async function GET(request: Request) {
     let totalSent = 0;
     let totalFailed = 0;
     const expiredIds: string[] = [];
-    let offset = 0;
+    let lastSeenId: string | null = null;
 
     while (true) {
-      const { data: page, error } = await supabase
+      let query = supabase
         .from('push_subscriptions')
         .select('id, endpoint, p256dh, auth')
         .order('id', { ascending: true })
-        .range(offset, offset + SUBSCRIPTIONS_PAGE_SIZE - 1);
+        .limit(SUBSCRIPTIONS_PAGE_SIZE);
+
+      if (lastSeenId !== null) {
+        query = query.gt('id', lastSeenId);
+      }
+
+      const { data: page, error } = await query;
 
       if (error) {
         logStructured('error', {
@@ -87,6 +94,7 @@ export async function GET(request: Request) {
       }
 
       if (!page || page.length === 0) break;
+      lastSeenId = page[page.length - 1].id;
 
       for (let i = 0; i < page.length; i += PUSH_BATCH_SIZE) {
         const batch = page.slice(i, i + PUSH_BATCH_SIZE);
@@ -98,7 +106,7 @@ export async function GET(request: Request) {
             };
 
             try {
-              await webpush.sendNotification(pushSubscription, payload);
+              await sendNotification(pushSubscription, payload);
               totalSent += 1;
             } catch (err: unknown) {
               if (typeof err === 'object' && err !== null && 'statusCode' in err) {
@@ -121,34 +129,43 @@ export async function GET(request: Request) {
       }
 
       if (page.length < SUBSCRIPTIONS_PAGE_SIZE) break;
-      offset += SUBSCRIPTIONS_PAGE_SIZE;
     }
 
-    if (expiredIds.length > 0) {
-      const { error: delErr } = await supabase
-        .from('push_subscriptions')
-        .delete()
-        .in('id', expiredIds);
-      if (delErr) {
-        logStructured('warn', {
-          event: 'cron_prune_expired_failed',
-          route: '/api/cron/send-meet-notification',
-          requestId,
-          code: delErr.code || 'DB_ERROR',
-        });
-      }
+    const deleteChunks: string[][] = [];
+    for (let i = 0; i < expiredIds.length; i += DELETE_CHUNK_SIZE) {
+      deleteChunks.push(expiredIds.slice(i, i + DELETE_CHUNK_SIZE));
     }
 
-    // Best-effort retention cleanup for audit logs older than 90 days (no-op if RPC not yet applied)
+    for (let i = 0; i < deleteChunks.length; i += 4) {
+      await Promise.all(
+        deleteChunks.slice(i, i + 4).map(async (chunk) => {
+          const { error: delErr } = await supabase
+            .from('push_subscriptions')
+            .delete()
+            .in('id', chunk);
+          if (delErr) {
+            logStructured('warn', {
+              event: 'cron_prune_expired_failed',
+              route: '/api/cron/send-meet-notification',
+              requestId,
+              code: delErr.code || 'DB_ERROR',
+            });
+          }
+        })
+      );
+    }
+
+    // Best-effort retention cleanup & audit logging concurrently in background
     after(async () => {
-      try {
-        await supabase.rpc('prune_security_events', { p_retention_days: 90 });
-      } catch { /* ignore if migration not yet run */ }
-      await logSecurityEvent('cron_push_broadcast', null, {
-        sent: totalSent,
-        failed: totalFailed,
-        pruned: expiredIds.length,
-      });
+      await Promise.allSettled([
+        supabase.rpc('prune_security_events', { p_retention_days: 90 }),
+        supabase.rpc('prune_rate_limits', { p_max_age_hours: 2 }),
+        logSecurityEvent('cron_push_broadcast', null, {
+          sent: totalSent,
+          failed: totalFailed,
+          pruned: expiredIds.length,
+        }),
+      ]);
     });
 
     logStructured('info', {

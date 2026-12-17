@@ -1,11 +1,9 @@
+import 'server-only';
+import crypto from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { isValidEmail } from '../emailValidation';
 import { escapeHtml, stripHeaderNewlines } from './validation';
 import { logStructured } from './logger';
-
-if (typeof window !== 'undefined') {
-  throw new Error('contactMail is a server-only module');
-}
 
 export interface ContactEmailInput {
   firstName: string;
@@ -152,8 +150,20 @@ export function buildContactMailPayload(
   };
 }
 
+let cachedTransportKey = '';
+let cachedTransport: MailTransportLike | null = null;
+
 function createDefaultGmailTransport(config: ContactMailConfig): MailTransportLike {
-  return nodemailer.createTransport({
+  const key = crypto
+    .createHash('sha256')
+    .update(`${config.gmailUser}\0${config.gmailAppPassword}`)
+    .digest('hex');
+  if (cachedTransport && cachedTransportKey === key) {
+    return cachedTransport;
+  }
+
+  cachedTransportKey = key;
+  cachedTransport = nodemailer.createTransport({
     host: 'smtp.gmail.com',
     port: 465,
     secure: true,
@@ -165,6 +175,7 @@ function createDefaultGmailTransport(config: ContactMailConfig): MailTransportLi
     greetingTimeout: 10000,
     socketTimeout: 15000,
   });
+  return cachedTransport;
 }
 
 function formatSafeSmtpError(err: unknown): { code: string; responseCode?: number; command?: string } {

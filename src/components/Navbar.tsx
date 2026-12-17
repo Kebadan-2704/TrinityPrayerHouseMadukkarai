@@ -2,12 +2,57 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { usePathname } from 'next/navigation';
 import { useLang } from './LangContext';
 import CustomLangIcon from '@/components/ui/CustomLangIcon';
+import { getIstParts, isDailyMeetBannerActive, getMeetNextCheckDelayMs } from '@/lib/istSchedule';
 import styles from './Navbar.module.css';
-import MagneticEffect from '@/components/ui/MagneticEffect';
+
+function MeetLiveBadge({ active, mobile = false }: { active: boolean; mobile?: boolean }) {
+  if (!active) return null;
+
+  return (
+    <span
+      style={
+        mobile
+          ? {
+              marginLeft: '8px',
+              backgroundColor: '#e74c3c',
+              color: '#fff',
+              fontSize: '11px',
+              fontWeight: 800,
+              width: '20px',
+              height: '20px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: '50%',
+              boxShadow: '0 2px 6px rgba(0,0,0,0.3)',
+            }
+          : {
+              position: 'absolute',
+              top: '-8px',
+              right: '-12px',
+              backgroundColor: '#e74c3c',
+              color: '#fff',
+              fontSize: '11px',
+              fontWeight: 800,
+              width: '20px',
+              height: '20px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: '50%',
+              boxShadow: '0 2px 6px rgba(0,0,0,0.4)',
+              border: '2px solid rgba(14, 14, 28, 0.95)',
+            }
+      }
+    >
+      1
+    </span>
+  );
+}
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
@@ -16,6 +61,17 @@ export default function Navbar() {
   const sentinelRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const { t, showPicker, setShowPicker } = useLang();
+
+  useEffect(() => {
+    let timerId: ReturnType<typeof setTimeout>;
+    const updateStatus = () => {
+      const parts = getIstParts();
+      setIsMeetActive(isDailyMeetBannerActive(parts));
+      timerId = setTimeout(updateStatus, getMeetNextCheckDelayMs(parts));
+    };
+    updateStatus();
+    return () => clearTimeout(timerId);
+  }, []);
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
@@ -34,24 +90,6 @@ export default function Navbar() {
   }, []);
 
   useEffect(() => {
-    const checkTime = () => {
-      const now = new Date();
-      const istString = now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' });
-      const istTime = new Date(istString);
-
-      const hours = istTime.getHours();
-      const minutes = istTime.getMinutes();
-
-      // Between 8:50 PM and 10:00 PM (20:50 - 21:59)
-      setIsMeetActive((hours === 20 && minutes >= 50) || hours === 21);
-    };
-
-    checkTime();
-    const interval = setInterval(checkTime, 60000);
-    return () => clearInterval(interval);
-  }, []);
-
-  useEffect(() => {
     document.body.style.overflow = isOpen ? 'hidden' : '';
     return () => {
       document.body.style.overflow = '';
@@ -67,22 +105,24 @@ export default function Navbar() {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  const closeMenu = () => setIsOpen(false);
+  const closeMenu = useCallback(() => setIsOpen(false), []);
 
-  const navItems = [
-    { href: '/vision', label: t.about },
-    { href: '/mission', label: t.mission },
-    { href: '/sermons', label: t.sermons },
-    { href: '/ministries', label: t.ministries },
-    { href: '/special-meeting', label: t.events },
-    { href: '/online-meet', label: t.googleMeet },
-    { href: '/give', label: t.giving },
-    { href: '/contact', label: t.contact },
-  ];
+  const navItems = useMemo(
+    () => [
+      { href: '/vision', label: t.about },
+      { href: '/mission', label: t.mission },
+      { href: '/sermons', label: t.sermons },
+      { href: '/ministries', label: t.ministries },
+      { href: '/special-meeting', label: t.events },
+      { href: '/online-meet', label: t.googleMeet },
+      { href: '/give', label: t.giving },
+      { href: '/contact', label: t.contact },
+    ],
+    [t]
+  );
 
   return (
     <>
-      {/* 1px sentinel at top: IntersectionObserver tracks scroll state with zero scroll listeners */}
       <div
         ref={sentinelRef}
         aria-hidden="true"
@@ -94,14 +134,12 @@ export default function Navbar() {
         aria-label="Primary"
       >
         <div className={styles.navInner}>
-          <MagneticEffect strength={0.1}>
-            <Link href="/" className={styles.logo} onClick={closeMenu}>
-              <div className={styles.logoImgWrap}>
-                <Image src="/tph-logo.png" alt="Trinity Prayer House" width={38} height={38} style={{ borderRadius: '8px' }} />
-              </div>
-              <span className={styles.logoMark}>TPH</span>
-            </Link>
-          </MagneticEffect>
+          <Link href="/" className={styles.logo} onClick={closeMenu}>
+            <div className={styles.logoImgWrap}>
+              <Image src="/tph-logo.png" alt="Trinity Prayer House" width={38} height={38} style={{ borderRadius: '8px' }} />
+            </div>
+            <span className={styles.logoMark}>TPH</span>
+          </Link>
 
           <div className={styles.desktopNav}>
             {navItems.map((item) => (
@@ -112,55 +150,31 @@ export default function Navbar() {
                 style={{ position: 'relative' }}
               >
                 <span>{item.label}</span>
-                {item.href === '/online-meet' && isMeetActive && (
-                  <span style={{
-                    position: 'absolute',
-                    top: '-8px',
-                    right: '-12px',
-                    backgroundColor: '#e74c3c',
-                    color: '#fff',
-                    fontSize: '11px',
-                    fontWeight: 800,
-                    width: '20px',
-                    height: '20px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius: '50%',
-                    boxShadow: '0 2px 6px rgba(0,0,0,0.4)',
-                    border: '2px solid rgba(14, 14, 28, 0.95)',
-                  }}>
-                    1
-                  </span>
-                )}
+                {item.href === '/online-meet' && <MeetLiveBadge active={isMeetActive} />}
               </Link>
             ))}
           </div>
 
           <div className={styles.navActions}>
-            <MagneticEffect strength={0.3}>
-              <button
-                type="button"
-                className={styles.langToggle}
-                onClick={() => setShowPicker(true)}
-                aria-haspopup="dialog"
-                aria-expanded={showPicker}
-                aria-controls="lang-picker-modal"
-                aria-label="Change language"
-              >
-                <CustomLangIcon size={22} strokeWidth={1.75} />
-              </button>
-            </MagneticEffect>
-            <MagneticEffect strength={0.15}>
-              <Link
-                href="https://www.google.com/maps/dir/?api=1&destination=Trinity+Prayer+House+Madukkarai+Coimbatore"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`btn-primary ${styles.ctaBtn}`}
-              >
-                {t.planVisit}
-              </Link>
-            </MagneticEffect>
+            <button
+              type="button"
+              className={styles.langToggle}
+              onClick={() => setShowPicker(true)}
+              aria-haspopup="dialog"
+              aria-expanded={showPicker}
+              aria-controls="lang-picker-modal"
+              aria-label="Change language"
+            >
+              <CustomLangIcon size={22} strokeWidth={1.75} />
+            </button>
+            <Link
+              href="https://www.google.com/maps/dir/?api=1&destination=Trinity+Prayer+House+Madukkarai+Coimbatore"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`btn-primary ${styles.ctaBtn}`}
+            >
+              {t.planVisit}
+            </Link>
             <button
               type="button"
               className={styles.mobileToggle}
@@ -192,7 +206,7 @@ export default function Navbar() {
               <div
                 key={item.href}
                 className={styles.mobileLinkWrap}
-                style={{ animationDelay: `${Math.min(i * 45, 280)}ms` }}
+                style={{ animationDelay: `${Math.min(i * 30, 180)}ms` }}
               >
                 <Link
                   href={item.href}
@@ -202,24 +216,7 @@ export default function Navbar() {
                 >
                   <span className={styles.mobileLinkNum}>{String(i + 1).padStart(2, '0')}</span>
                   {item.label}
-                  {item.href === '/online-meet' && isMeetActive && (
-                    <span style={{
-                      marginLeft: '8px',
-                      backgroundColor: '#e74c3c',
-                      color: '#fff',
-                      fontSize: '11px',
-                      fontWeight: 800,
-                      width: '20px',
-                      height: '20px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      borderRadius: '50%',
-                      boxShadow: '0 2px 6px rgba(0,0,0,0.3)',
-                    }}>
-                      1
-                    </span>
-                  )}
+                  {item.href === '/online-meet' && <MeetLiveBadge active={isMeetActive} mobile />}
                 </Link>
               </div>
             ))}

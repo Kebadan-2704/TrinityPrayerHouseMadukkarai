@@ -7,6 +7,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    if (specifier === 'server-only') {
+      return { url: 'data:text/javascript,', shortCircuit: true };
+    }
     if (
       (specifier.startsWith('./') || specifier.startsWith('../')) &&
       !path.extname(specifier) &&

@@ -9,7 +9,7 @@ type Props = {
   amount?: number;
 };
 
-export default function StaggerIn({ children, className = '', amount = 0.08 }: Props) {
+export default function StaggerIn({ children, className = '', amount = 0.05 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 
@@ -18,9 +18,18 @@ export default function StaggerIn({ children, className = '', amount = 0.08 }: P
     const el = ref.current;
     if (!el) return;
 
+    let active = true;
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight * 1.1) {
+      queueMicrotask(() => {
+        if (active) setVisible(true);
+      });
+      return () => { active = false; };
+    }
+
     return observeOnce(el, () => setVisible(true), {
       threshold: amount,
-      rootMargin: '180px 0px',
+      rootMargin: '280px 0px',
     });
   }, [amount]);
 

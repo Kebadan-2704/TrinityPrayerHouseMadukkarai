@@ -3,18 +3,31 @@
 import { useEffect, useRef, useState } from 'react';
 import styles from './special-meeting.module.css';
 import ScrollReveal from '@/components/ui/ScrollReveal';
-import StaggeredText from '@/components/ui/StaggeredText';
 import Image from 'next/image';
-import { useLang } from '@/components/LangContext';
-
-import { type MeetingPhoto, localizedMeetingsData, localTranslations } from './meetingsData';
-
+import { useLang, type Language } from '@/components/LangContext';
+import { type Meeting, type MeetingPhoto, meetingsEn, localTranslations } from './meetingsData';
 import dynamic from 'next/dynamic';
 
 const Curved3DCarousel = dynamic(() => import('@/components/ui/Curved3DCarousel'), { ssr: false });
-const YouTubeEmbed = dynamic(() => import('@/components/ui/YouTubeEmbed'), { ssr: false });
+const YouTubeEmbed = dynamic(() => import('@/components/ui/YouTubeEmbed'), { ssr: true });
 
+const meetingsCache: Partial<Record<Language, Meeting[]>> = { en: meetingsEn };
 
+async function loadMeetings(lang: Language): Promise<Meeting[]> {
+  const cached = meetingsCache[lang];
+  if (cached) return cached;
+  if (lang === 'ta') {
+    const mod = await import('./meetingsData.ta');
+    meetingsCache.ta = mod.meetingsTa;
+    return mod.meetingsTa;
+  }
+  if (lang === 'hi') {
+    const mod = await import('./meetingsData.hi');
+    meetingsCache.hi = mod.meetingsHi;
+    return mod.meetingsHi;
+  }
+  return meetingsEn;
+}
 
 function getPhotoSource(photo: MeetingPhoto) {
   return typeof photo === 'string' ? photo : photo.src;
@@ -23,7 +36,7 @@ function getPhotoSource(photo: MeetingPhoto) {
 function getPhotoSources(photos: MeetingPhoto[]) {
   return photos.map(photo => ({
     src: getPhotoSource(photo),
-    position: getPhotoObjectPosition(photo)
+    position: getPhotoObjectPosition(photo),
   }));
 }
 
@@ -39,7 +52,10 @@ function LazyMeeting({ children, eager = false }: { children: React.ReactNode; e
   useEffect(() => {
     if (eager || visible) return;
     const node = ref.current;
-    if (!node) return;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      queueMicrotask(() => setVisible(true));
+      return;
+    }
     const observer = new IntersectionObserver(
       ([entry]) => { if (entry.isIntersecting) { setVisible(true); observer.disconnect(); } },
       { rootMargin: '300px' }
@@ -54,12 +70,24 @@ function LazyMeeting({ children, eager = false }: { children: React.ReactNode; e
 
 export default function SpecialMeeting() {
   const { lang } = useLang();
-  
+  const [loadedByLang, setLoadedByLang] = useState<Partial<Record<Language, Meeting[]>>>({});
+
+  useEffect(() => {
+    if (meetingsCache[lang]) return;
+    let active = true;
+    void loadMeetings(lang).then((loaded) => {
+      if (active) {
+        setLoadedByLang((prev) => ({ ...prev, [lang]: loaded }));
+      }
+    });
+    return () => { active = false; };
+  }, [lang]);
+
+  const meetings = meetingsCache[lang] ?? loadedByLang[lang] ?? meetingsEn;
   const content = localTranslations[lang] || localTranslations.en;
-  const meetings = localizedMeetingsData[lang] || localizedMeetingsData.en;
 
   return (
-      <div className={styles.pageWrap}>
+    <div className={styles.pageWrap}>
       {/* ── Hero Banner ── */}
       <section className={`${styles.headerSection} mesh-editorial-header`}>
         <div className={styles.headerBg}>
@@ -71,13 +99,13 @@ export default function SpecialMeeting() {
             sizes="100vw"
             style={{
               objectFit: 'cover',
-              objectPosition: 'center 70%'
+              objectPosition: 'center 70%',
             }}
           />
           <div className={styles.headerOverlay}></div>
         </div>
         <div className="container" style={{ position: 'relative', zIndex: 2 }}>
-          <ScrollReveal delay={100}>
+          <ScrollReveal immediate variant="blurIn">
             <div className={styles.secLabel}>{content.secLabel}</div>
             <h1>{content.heroTitle}</h1>
             <p className={styles.headerP}>
@@ -95,8 +123,7 @@ export default function SpecialMeeting() {
 
             return (
               <LazyMeeting key={meeting.id} eager={index < 2}>
-                <ScrollReveal delay={100} variant="blurIn" margin="200px" className={styles.meetingRow}>
-                  {/* Heading */}
+                <ScrollReveal delay={40} variant="blurIn" margin="200px" className={styles.meetingRow}>
                   <div className={styles.meetingHeading}>
                     <span className={styles.meetingNumber}>
                       {String(meeting.id).padStart(2, '0')}
@@ -114,7 +141,7 @@ export default function SpecialMeeting() {
                               <YouTubeEmbed videoId={session.ytId} title={`${meeting.title} ${session.label}`} />
                             </div>
                             <div className={styles.meetingDescription}>
-                              <StaggeredText text={session.description} el="p" />
+                              <p>{session.description}</p>
                             </div>
                           </div>
                         ))}
@@ -122,22 +149,19 @@ export default function SpecialMeeting() {
                     ) : (
                       <div className={styles.topRow}>
                         <div className={styles.videoCol}>
-                          {/* Video */}
                           <div className={styles.videoWrap}>
                             {meeting.ytId && <YouTubeEmbed videoId={meeting.ytId} title={meeting.title} />}
                           </div>
                         </div>
 
                         <div className={styles.textCol}>
-                          {/* Description paragraph */}
                           <div className={styles.meetingDescription}>
-                            <StaggeredText text={meeting.description ?? ''} el="p" />
+                            <p>{meeting.description ?? ''}</p>
                           </div>
                         </div>
                       </div>
                     )}
 
-                    {/* Photos */}
                     <div className={styles.photoCarouselWrapper} style={{ marginTop: '3rem', width: '100%' }}>
                       <Curved3DCarousel images={getPhotoSources(meeting.photos)} />
                     </div>
@@ -153,4 +177,3 @@ export default function SpecialMeeting() {
     </div>
   );
 }
-

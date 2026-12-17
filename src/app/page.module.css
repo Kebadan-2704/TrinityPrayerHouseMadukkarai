@@ -20,35 +20,6 @@
   z-index: 1;
 }
 
-.heroSlidesWrap {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  transition: opacity 1s var(--ease-out);
-}
-
-/* Fade slideshow out when HTML5 hero video is playing */
-.heroSlidesHidden {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.heroImgSlide {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  transition: opacity 1.4s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.heroImgSlide img {
-  transform: scale(1.02);
-  transition: transform 14s linear;
-}
-.heroImgSlide.active { opacity: 1; z-index: 2; }
-.heroImgSlide.active img { transform: scale(1.08); }
-
 .heroOverlay {
   position: absolute;
   top: 0;
@@ -181,45 +152,6 @@
   .heroCtas > div,
   .heroBtn {
     width: 100%;
-  }
-}
-
-.heroVideoLink {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.55rem;
-  padding: 0.88rem 1.6rem;
-  border-radius: var(--radius-pill);
-  font-family: var(--font-sans);
-  font-weight: 700;
-  font-size: 0.68rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #fff;
-  border: 1px solid rgba(212, 185, 120, 0.45);
-  background: rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
-  transition: transform 0.35s var(--ease-out), border-color 0.25s ease, background 0.25s ease, box-shadow 0.35s ease;
-  -webkit-tap-highlight-color: transparent;
-}
-.heroVideoLink:hover {
-  transform: translateY(-2px);
-  border-color: var(--accent);
-  background: rgba(212, 185, 120, 0.12);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25);
-}
-.heroVideoLink svg {
-  flex-shrink: 0;
-  color: var(--accent-bright);
-}
-
-@media (min-width: 768px) {
-  .heroVideoLink {
-    font-size: 0.72rem;
-    padding: 0.95rem 1.85rem;
   }
 }
 
@@ -468,69 +400,6 @@
   }
 }
 
-.imgMosaic {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.85rem;
-}
-.mosaicLarge {
-  grid-column: 1 / -1;
-  position: relative;
-  padding-bottom: 56%;
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  box-shadow: var(--shadow-lg), 0 0 0 1px rgba(212, 185, 120, 0.12);
-}
-.mosaicSmall {
-  position: relative;
-  padding-bottom: 100%;
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  box-shadow: var(--shadow-md);
-}
-.imgMosaic img { transition: transform 0.75s var(--ease-out), filter 0.5s ease; filter: saturate(0.95); }
-.imgMosaic > div:hover img { transform: scale(1.05); filter: saturate(1.15) brightness(1.05); }
-.mosaicLarge { transition: box-shadow 0.5s var(--ease-out); }
-.mosaicLarge:hover { box-shadow: var(--shadow-xl), 0 0 0 2px rgba(212, 185, 120, 0.25); }
-.mosaicSmall { transition: box-shadow 0.5s var(--ease-out), transform 0.5s var(--ease-out); }
-.mosaicSmall:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
-@media (min-width: 768px) { /* Pure-CSS GPU hover card for Founders / Mission / Family — eliminates React hover state re-renders */
-.welcomeHoverCard {
-  position: relative;
-  padding-bottom: 80%;
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  cursor: pointer;
-  box-shadow: var(--shadow-lg);
-  transition: transform 0.45s var(--ease-out);
-}
-.welcomeHoverCard::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: 0 24px 60px rgba(16, 0, 59, 0.65);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.4s ease;
-}
-.welcomeHoverCard img {
-  transition: transform 0.55s var(--ease-out);
-}
-@media (hover: hover) and (pointer: fine) {
-  .welcomeHoverCard:hover {
-    transform: translate3d(0, -4px, 0);
-  }
-  .welcomeHoverCard:hover::after {
-    opacity: 1;
-  }
-  .welcomeHoverCard:hover img {
-    transform: scale(1.06);
-  }
-}
-
-.imgMosaic { gap: 1.05rem; } }
-
 /* ===== PRAYER BAND ===== */
 .prayerBand {
   position: relative;
@@ -746,28 +615,6 @@
 .latestSermonText i { color: var(--accent); font-style: italic; }
 .latestSermonText p { color: rgba(255, 255, 255, 0.62); margin-bottom: 2rem; line-height: 1.75; }
 
-.embedWrap {
-  position: relative;
-  padding-bottom: 56.25%;
-  height: 0;
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(212, 185, 120, 0.15);
-  transition: transform 0.45s var(--ease-out), box-shadow 0.45s var(--ease-out);
-}
-.embedWrap:hover {
-  transform: translateY(-6px) scale(1.01);
-  box-shadow: 0 36px 90px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(212, 185, 120, 0.28);
-}
-.embedWrap iframe {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  border: none;
-}
-
 /* ===== COMMUNITY ===== */
 .communityBand {
   padding: 2rem 0 2.5rem;
@@ -938,7 +785,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ytSection::before { animation: none; }
-  .heroImgSlide.active img { transform: scale(1.02); }
   .btnPulse { animation: none; }
   .scrollChevron::after { animation: none; }
 }

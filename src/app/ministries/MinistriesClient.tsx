@@ -4,7 +4,6 @@ import Link from 'next/link';
 import styles from './ministries.module.css';
 import ScrollReveal from '@/components/ui/ScrollReveal';
 import StaggerIn, { StaggerItem } from '@/components/ui/StaggerIn';
-import StaggeredText from '@/components/ui/StaggeredText';
 import { useLang } from '@/components/LangContext';
 
 export default function Ministries() {
@@ -36,13 +35,12 @@ export default function Ministries() {
           <div className={styles.headerOverlay} />
         </div>
         <div className="container" style={{ position: 'relative', zIndex: 2 }}>
-          <ScrollReveal delay={100} variant="blurIn">
+          <ScrollReveal immediate variant="blurIn">
             <div className={styles.secLabel}>{t.ministriesLabel}</div>
             <h1>
-              <StaggeredText text={t.ministriesH1a} el="span" /> 
-              <i><StaggeredText text={t.ministriesH1b} el="span" /></i>
+              {t.ministriesH1a} <i>{t.ministriesH1b}</i>
             </h1>
-            <p className={styles.headerSubtext}><StaggeredText text={t.ministriesSub} el="span" /></p>
+            <p className={styles.headerSubtext}>{t.ministriesSub}</p>
           </ScrollReveal>
         </div>
       </section>
@@ -58,7 +56,7 @@ export default function Ministries() {
                       <div className={styles.cardImageOverlay} />
                     </div>
                     <div className={styles.cardContent}>
-                      <h2><StaggeredText text={min.title} el="span" /></h2>
+                      <h2>{min.title}</h2>
                       <p>{min.desc}</p>
                       <span className={styles.exploreLink}>{t.exploreMinistry}</span>
                     </div>

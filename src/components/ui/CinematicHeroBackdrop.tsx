@@ -6,15 +6,13 @@ import styles from './CinematicHeroBackdrop.module.css';
 import { prefersReducedMotion } from './revealObserver';
 
 type Props = {
-  /** Called when the background video starts or stops playing. Kept for backwards compatibility. */
-  onVideoActive?: (active: boolean) => void;
   /** Custom images to rotate (supports static imports with automatic blurDataURL). */
   images?: Array<string | StaticImageData>;
 };
 
-const DEFAULT_SLIDES = ['/hero-bg.jpg', '/slide-2.webp', '/slide-3.webp', '/slide-4.jpg', '/slide-5.webp'];
+const DEFAULT_SLIDES = ['/hero-bg.jpg'];
 
-export default function CinematicHeroBackdrop({ onVideoActive, images }: Props) {
+export default function CinematicHeroBackdrop({ images }: Props) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [isVisible, setIsVisible] = useState(true);
@@ -25,10 +23,6 @@ export default function CinematicHeroBackdrop({ onVideoActive, images }: Props) 
   );
 
   const hasMultipleSlides = slides.length > 1;
-
-  useEffect(() => {
-    onVideoActive?.(false);
-  }, [onVideoActive]);
 
   useEffect(() => {
     if (!hasMultipleSlides) return;

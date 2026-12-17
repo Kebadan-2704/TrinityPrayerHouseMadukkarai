@@ -41,7 +41,7 @@ jobs:
         run: |
           STAMP=$(date -u +%Y-%m-%d_%H-%M-%S)
           pg_dump "$SUPABASE_DB_URL" --schema=public --no-owner --no-acl --format=custom --file="tph-backup-${STAMP}.dump"
-          gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase "$BACKUP_PASSPHRASE" --output "tph-backup-${STAMP}.dump.gpg" "tph-backup-${STAMP}.dump"
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase-fd 0 --output "tph-backup-${STAMP}.dump.gpg" "tph-backup-${STAMP}.dump"
           rm -f "tph-backup-${STAMP}.dump"
 
       - name: Upload encrypted backup artifact (30-day retention)

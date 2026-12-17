@@ -9,7 +9,7 @@ const cspDirectives = [
   "img-src 'self' data: blob: https://img.youtube.com https://i.ytimg.com https://*.google-analytics.com https://www.googletagmanager.com",
   "font-src 'self' data:",
   "connect-src 'self' https://*.google-analytics.com https://analytics.google.com https://www.googletagmanager.com https://va.vercel-scripts.com",
-  "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://www.google.com https://maps.google.com",
+  "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://www.google.com/maps https://maps.google.com",
   "media-src 'self'",
   "manifest-src 'self'",
   "worker-src 'self'",
@@ -65,8 +65,10 @@ const nextConfig: NextConfig = {
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), hid=(), serial=(), browsing-topics=()' },
           { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
+          { key: 'X-Permitted-Cross-Domain-Policies', value: 'none' },
+          { key: 'Origin-Agent-Cluster', value: '?1' },
           { key: 'X-DNS-Prefetch-Control', value: 'on' },
         ],
       },
@@ -82,7 +84,7 @@ const nextConfig: NextConfig = {
       {
         source: '/sw.js',
         headers: [
-          { key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' },
+          { key: 'Cache-Control', value: 'public, max-age=0, no-cache, no-store, must-revalidate' },
         ],
       },
       {

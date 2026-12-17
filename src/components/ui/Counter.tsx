@@ -3,7 +3,6 @@ import styles from './Counter.module.css';
 interface CounterProps {
   end: number;
   suffix?: string;
-  duration?: number;
   label: string;
 }
 

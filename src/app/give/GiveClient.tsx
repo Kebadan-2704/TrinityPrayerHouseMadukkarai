@@ -12,7 +12,7 @@ export default function Give() {
       <section className={`${styles.headerSection} mesh-editorial-header`}>
         <div className={styles.headerBg}><div className={styles.gradientOrb}></div></div>
         <div className="container" style={{ position: 'relative', zIndex: 2 }}>
-          <ScrollReveal variant="blurIn">
+          <ScrollReveal immediate variant="blurIn">
             <div className={styles.secLabel}>{t.partnerWithUs}</div>
             <h1>{t.giveH1a}<br/><i>{t.giveH1b}</i></h1>
             <p>{t.giveSub}</p>

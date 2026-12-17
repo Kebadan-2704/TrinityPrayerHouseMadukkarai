@@ -10,6 +10,28 @@ export default function GlobalError({
   retry: () => void;
 }) {
   useEffect(() => {
+    const errName =
+      typeof error === 'object' && error !== null && 'name' in error
+        ? String((error as { name?: unknown }).name ?? '')
+        : '';
+    const errMsg =
+      typeof error === 'object' && error !== null && 'message' in error
+        ? String((error as { message?: unknown }).message ?? '')
+        : '';
+    if (
+      errName === 'ChunkLoadError' ||
+      /Loading chunk [\w-]+ failed/i.test(errMsg) ||
+      /CSS_CHUNK_LOAD_FAILED/i.test(errMsg)
+    ) {
+      try {
+        if (!sessionStorage.getItem('tph_chunk_reloaded')) {
+          sessionStorage.setItem('tph_chunk_reloaded', '1');
+          window.location.reload();
+          return;
+        }
+      } catch { /* ignore storage errors */ }
+    }
+
     const digest =
       typeof error === 'object' && error !== null && 'digest' in error
         ? String((error as { digest?: unknown }).digest ?? '')

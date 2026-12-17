@@ -4,6 +4,12 @@ import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { Video, X, Bell, BellRing } from 'lucide-react';
 import { toast } from 'sonner';
+import {
+  getIstParts,
+  getMeetNextCheckDelayMs,
+  isDailyMeetLive,
+  isDailyMeetWarning,
+} from '@/lib/istSchedule';
 
 function urlBase64ToUint8Array(base64String: string) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -53,13 +59,8 @@ export default function MeetNotifier() {
     }
 
     const checkTime = () => {
-      const now = new Date();
-      const istString = now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' });
-      const istTime = new Date(istString);
-
-      const hours = istTime.getHours();
-      const minutes = istTime.getMinutes();
-      const day = istTime.getDay();
+      const parts = getIstParts();
+      const { hours, minutes, day } = parts;
 
       if (day === 0) {
         notifiedRef.current = false;
@@ -88,32 +89,19 @@ export default function MeetNotifier() {
         notifiedRef.current = false;
       }
 
-      if (hours === 20 && minutes >= 50) {
+      if (isDailyMeetWarning(parts)) {
         if (!warnRef.current) setShowWarning(true);
       } else if (warnRef.current) {
         setShowWarning(false);
         setDismissedWarning(false);
       }
 
-      if (hours === 21) {
+      if (isDailyMeetLive(parts)) {
         if (!liveRef.current) setShowLive(true);
       } else if (liveRef.current) {
         setShowLive(false);
         setDismissedLive(false);
       }
-    };
-
-    const getNextCheckDelay = () => {
-      const now = new Date();
-      const istString = now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' });
-      const istTime = new Date(istString);
-      const totalMin = istTime.getHours() * 60 + istTime.getMinutes();
-
-      if (totalMin >= 1250 && totalMin < 1320) return 30_000;
-      if (totalMin < 1250) {
-        return Math.max((1250 - totalMin) * 60_000 - istTime.getSeconds() * 1000, 60_000);
-      }
-      return 3_600_000;
     };
 
     checkTime();
@@ -122,7 +110,7 @@ export default function MeetNotifier() {
       timerId = setTimeout(() => {
         checkTime();
         scheduleNext();
-      }, getNextCheckDelay());
+      }, getMeetNextCheckDelayMs(getIstParts()));
     };
     scheduleNext();
     return () => clearTimeout(timerId);

@@ -1,7 +1,7 @@
 import { after, NextResponse } from 'next/server';
 import { verifySameOrigin } from '@/lib/server/origin';
 import { readBoundedJson } from '@/lib/server/request';
-import { checkMemoryRateLimit, checkRateLimit, getClientIpHash } from '@/lib/server/rateLimit';
+import { checkMemoryRateLimit, checkRateLimits, getClientIpHash } from '@/lib/server/rateLimit';
 import { logSecurityEvent } from '@/lib/server/audit';
 import { createRequestId, logStructured } from '@/lib/server/logger';
 import { buildServerChatPrompt, type ChatTurnInput } from '@/lib/server/chatPrompt';
@@ -61,15 +61,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const limit = await checkRateLimit(`chat:${ipHash}`, 30, 900);
-  if (!limit.allowed) {
-    after(() => logSecurityEvent('chat_rate_limited', ipHash));
-    return NextResponse.json(
-      { error: 'Chat limit reached. Please try again in a few minutes.' },
-      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } }
-    );
-  }
-
   const bodyOutcome = await readBoundedJson(request, 8 * 1024);
   if (!bodyOutcome.ok) {
     return NextResponse.json({ error: bodyOutcome.error }, { status: bodyOutcome.status });
@@ -78,6 +69,24 @@ export async function POST(request: Request) {
   const parsed = validateChatPayload(bodyOutcome.data);
   if (!parsed.ok) {
     return NextResponse.json({ error: parsed.error }, { status: 400 });
+  }
+
+  const limits = await checkRateLimits([
+    { key: `chat:${ipHash}`, max: 30, windowSeconds: 900 },
+    { key: 'global:chat', max: 250, windowSeconds: 900 },
+  ]);
+  const blocked = limits.find((r) => !r.allowed);
+  if (blocked) {
+    const isGlobal = blocked.key === 'global:chat';
+    after(() => logSecurityEvent(isGlobal ? 'chat_global_limited' : 'chat_rate_limited', ipHash));
+    return NextResponse.json(
+      {
+        error: isGlobal
+          ? 'Chat service is temporarily busy. Please try again shortly.'
+          : 'Chat limit reached. Please try again in a few minutes.',
+      },
+      { status: 429, headers: { 'Retry-After': String(blocked.retryAfterSeconds) } }
+    );
   }
 
   const baseUrl = (process.env.CHATBOT_API_URL || DEFAULT_CHATBOT_API_URL).trim();
@@ -99,7 +108,7 @@ export async function POST(request: Request) {
   }
 
   const prompt = buildServerChatPrompt(parsed.message, parsed.history);
-  targetUrl.searchParams.set('prompt', prompt);
+  targetUrl.searchParams.set('prompt', prompt.slice(0, 6800));
   targetUrl.searchParams.set('model', 'gpt-5.1');
 
   try {
@@ -128,7 +137,7 @@ export async function POST(request: Request) {
         : typeof data?.text === 'string'
           ? data.text
           : null;
-    const answer = rawAnswer?.trim();
+    const answer = rawAnswer?.trim().slice(0, 4000);
 
     if (!answer) {
       return NextResponse.json({ error: 'Empty response from chat service.' }, { status: 502 });
