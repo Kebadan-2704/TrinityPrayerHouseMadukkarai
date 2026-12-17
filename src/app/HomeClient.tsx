@@ -158,7 +158,7 @@ export default function HomeClient({ initialLatestSermon }: { initialLatestSermo
         <div className={`container ${styles.statsGrid}`}>
           <Counter end={50} suffix="+" label={t.statsYears} />
           <Counter end={5000} suffix="+" label={t.statsLives} />
-          <Counter end={200} suffix="+" label={t.statsSermons} />
+          <Counter end={350} suffix="+" label={t.statsSermons} />
           <Counter end={10} label={t.statsServices} />
         </div>
       </section>
