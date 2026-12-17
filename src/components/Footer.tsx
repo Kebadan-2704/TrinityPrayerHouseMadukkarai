@@ -89,42 +89,52 @@ export default function Footer() {
             <div className={styles.flagGroup}>
               <span className={styles.flagItem} title="Global Overall">
                 <Globe size={16} color="#60A5FA" />
-                <span>12.5k</span>
+                <span>20k</span>
                 <Users size={12} className={styles.animatedPeople} />
               </span>
               <span className={styles.flagItem} title="India">
                 <CountryFlag code="in" alt="India" />
-                <span>8.2k</span>
+                <span>13.1k</span>
                 <Users size={12} className={styles.animatedPeople} />
               </span>
               <span className={styles.flagItem} title="United Arab Emirates">
                 <CountryFlag code="ae" alt="UAE" />
-                <span>504</span>
+                <span>817</span>
                 <Users size={12} className={styles.animatedPeople} />
               </span>
               <span className={styles.flagItem} title="United States">
                 <CountryFlag code="us" alt="USA" />
-                <span>262</span>
+                <span>428</span>
                 <Users size={12} className={styles.animatedPeople} />
               </span>
               <span className={styles.flagItem} title="United Kingdom">
                 <CountryFlag code="gb" alt="UK" />
-                <span>162</span>
+                <span>256</span>
                 <Users size={12} className={styles.animatedPeople} />
               </span>
               <span className={styles.flagItem} title="Russia">
                 <CountryFlag code="ru" alt="Russia" />
-                <span>132</span>
+                <span>209</span>
                 <Users size={12} className={styles.animatedPeople} />
               </span>
               <span className={styles.flagItem} title="Kuwait">
                 <CountryFlag code="kw" alt="Kuwait" />
-                <span>118</span>
+                <span>186</span>
                 <Users size={12} className={styles.animatedPeople} />
               </span>
               <span className={styles.flagItem} title="Canada">
                 <CountryFlag code="ca" alt="Canada" />
-                <span>100</span>
+                <span>154</span>
+                <Users size={12} className={styles.animatedPeople} />
+              </span>
+              <span className={styles.flagItem} title="Australia">
+                <CountryFlag code="au" alt="Australia" />
+                <span>128</span>
+                <Users size={12} className={styles.animatedPeople} />
+              </span>
+              <span className={styles.flagItem} title="South Korea">
+                <CountryFlag code="kr" alt="South Korea" />
+                <span>96</span>
                 <Users size={12} className={styles.animatedPeople} />
               </span>
             </div>
