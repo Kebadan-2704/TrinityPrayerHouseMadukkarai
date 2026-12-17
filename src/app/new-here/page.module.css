@@ -6,16 +6,17 @@
 /* Hero */
 .heroSection {
   position: relative;
-  height: 60vh;
-  min-height: 400px;
+  min-height: 55vh;
+  height: auto;
+  padding: 6.5rem 0 3.5rem;
   display: flex;
   align-items: center;
   overflow: hidden;
 }
 @media (min-width: 768px) {
   .heroSection {
-    height: 70vh;
-    min-height: 560px;
+    min-height: 65vh;
+    padding: 7.5rem 0 4.5rem;
   }
 }
 .heroBg {
@@ -215,4 +216,26 @@
   border-color: var(--accent);
   color: var(--accent);
   transform: translateY(-2px);
+}
+
+:global(html:lang(ta)) .heroContent h1,
+:global(html:lang(hi)) .heroContent h1,
+:global(html:lang(ta)) .sectionTitle,
+:global(html:lang(hi)) .sectionTitle,
+:global(html:lang(ta)) .expectCard h3,
+:global(html:lang(hi)) .expectCard h3,
+:global(html:lang(ta)) .ctaSection h2,
+:global(html:lang(hi)) .ctaSection h2 {
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+
+:global(html:lang(ta)) .ctaBtn,
+:global(html:lang(hi)) .ctaBtn,
+:global(html:lang(ta)) .ctaBtnOutline,
+:global(html:lang(hi)) .ctaBtnOutline {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
 }

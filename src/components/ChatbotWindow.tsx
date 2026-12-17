@@ -11,6 +11,7 @@ import {
   safeMarkdownUrlTransform,
 } from '@/lib/chatbotUtils';
 import { getChurchScheduleSnapshot } from '@/lib/istSchedule';
+import { useLang, type Language } from './LangContext';
 import styles from './Chatbot.module.css';
 
 let _nextMsgId = 0;
@@ -25,12 +26,77 @@ const MAX_STORED_TEXT_LEN = 4000;
 const GOOGLE_MEET_URL = 'https://meet.google.com/gct-xkdh-cni';
 const MAPS_URL = 'https://www.google.com/maps/dir/?api=1&destination=Trinity+Prayer+House+Madukkarai+Coimbatore';
 
-const QUICK_SUGGESTIONS = [
-  '⛪ Service times',
-  '📍 Location & directions',
-  '📞 Contact us',
-  '🙏 Upcoming events',
-];
+const CHAT_COPY: Record<
+  Language,
+  {
+    botName: string;
+    online: string;
+    welcomeTitle: string;
+    welcomeDesc: string;
+    placeholder: string;
+    clearChat: string;
+    closeChat: string;
+    sendMessage: string;
+    unavailableError: string;
+    networkError: string;
+    suggestions: { label: string; query: string }[];
+  }
+> = {
+  en: {
+    botName: 'Trinity Bot',
+    online: 'Online',
+    welcomeTitle: 'Welcome to Trinity Bot 👋',
+    welcomeDesc: "I'm here to help you with service times, directions, events, and anything about Trinity Prayer House.",
+    placeholder: 'Ask Trinity Bot anything…',
+    clearChat: 'Clear chat',
+    closeChat: 'Close chat',
+    sendMessage: 'Send message',
+    unavailableError: "I'm sorry, I couldn't process that right now. The service may be temporarily unavailable. Please try again in a moment.",
+    networkError: "Sorry, I couldn't process that request right now.",
+    suggestions: [
+      { label: '⛪ Service times', query: 'Service times' },
+      { label: '📍 Location & directions', query: 'Location & directions' },
+      { label: '📞 Contact us', query: 'Contact us' },
+      { label: '🙏 Upcoming events', query: 'Upcoming events' },
+    ],
+  },
+  ta: {
+    botName: 'டிரினிட்டி பாட்',
+    online: 'ஆன்லைன்',
+    welcomeTitle: 'டிரினிட்டி பாட்டிற்கு வரவேற்கிறோம் 👋',
+    welcomeDesc: 'ஆராதனை நேரங்கள், வழிகாட்டுதல், சிறப்பு கூட்டங்கள் மற்றும் டிரினிட்டி ஜெப இல்லம் குறித்த தகவல்களுக்கு நான் உதவத் தயாராக இருக்கிறேன்.',
+    placeholder: 'எதையும் கேளுங்கள்…',
+    clearChat: 'உரையாடலை அழி',
+    closeChat: 'உரையாடலை மூடு',
+    sendMessage: 'செய்தி அனுப்பு',
+    unavailableError: 'மன்னிக்கவும், இப்போது பதிலளிக்க முடியவில்லை. சிறிது நேரத்தில் மீண்டும் முயற்சிக்கவும்.',
+    networkError: 'மன்னிக்கவும், இந்தக் கோரிக்கையை இப்போது செயல்படுத்த முடியவில்லை.',
+    suggestions: [
+      { label: '⛪ ஆராதனை நேரங்கள்', query: 'ஆராதனை நேரங்கள்' },
+      { label: '📍 முகவரி & வழி', query: 'முகவரி & வழி' },
+      { label: '📞 தொடர்பு கொள்ள', query: 'தொடர்பு கொள்ள' },
+      { label: '🙏 வரவிருக்கும் கூட்டங்கள்', query: 'வரவிருக்கும் கூட்டங்கள்' },
+    ],
+  },
+  hi: {
+    botName: 'ट्रिनिटी बॉट',
+    online: 'ऑनलाइन',
+    welcomeTitle: 'ट्रिनिटी बॉट में आपका स्वागत है 👋',
+    welcomeDesc: 'आराधना के समय, पता, विशेष बैठकों और ट्रिनिटी प्रेयर हाउस से जुड़ी किसी भी जानकारी के लिए मैं यहाँ हूँ।',
+    placeholder: 'कुछ भी पूछें…',
+    clearChat: 'चैट साफ करें',
+    closeChat: 'चैट बंद करें',
+    sendMessage: 'संदेश भेजें',
+    unavailableError: 'क्षमा करें, अभी यह सेवा अस्थायी रूप से उपलब्ध नहीं है। कृपया थोड़ी देर बाद पुनः प्रयास करें।',
+    networkError: 'क्षमा करें, अभी आपका अनुरोध पूरा नहीं हो सका।',
+    suggestions: [
+      { label: '⛪ आराधना का समय', query: 'आराधना का समय' },
+      { label: '📍 स्थान और दिशा', query: 'स्थान और दिशा' },
+      { label: '📞 संपर्क करें', query: 'संपर्क करें' },
+      { label: '🙏 आगामी बैठकें', query: 'आगामी बैठकें' },
+    ],
+  },
+};
 
 interface ChurchData {
   address: string;
@@ -83,11 +149,102 @@ function getChurchData(): ChurchData {
   };
 }
 
-function getInstantReply(rawQuery: string, data: ChurchData, hasHistory: boolean): string | null {
+function getInstantReply(rawQuery: string, data: ChurchData, hasHistory: boolean, lang: Language): string | null {
   const q = normalizeChatQuery(rawQuery);
   if (!q) return null;
 
+  if (q === 'ஆராதனை நேரங்கள்') {
+    return [
+      '**வழக்கமான ஆராதனை நேரங்கள்:**',
+      '- **ஞாயிறு ஆராதனை (தமிழ்):** ஒவ்வொரு ஞாயிறும் காலை 9:30 மணி (குழந்தைகள் ஊழியம் உட்பட)',
+      '- **இந்தி ஆராதனை:** ஒவ்வொரு ஞாயிறும் மாலை 6:30 மணி (திவ்யோதயா மையம், கோபாலபுரம், கோயம்புத்தூர்)',
+      '- **வேதப்படிப்பு:** ஒவ்வொரு வியாழனும் இரவு 7:30 மணி (நேரில்)',
+      '- **வாக்குத்தத்த ஆராதனை:** ஒவ்வொரு மாதமும் 1-ஆம் தேதி காலை 6:30 மணி',
+      '- **உபவாச ஜெபம்:** ஒவ்வொரு மாதமும் முதல் சனிக்கிழமை காலை 10:30 மணி',
+      '- **இரவு ஜெபம்:** ஒவ்வொரு மாதமும் 4-வது வெள்ளிக்கிழமை இரவு 10:00 மணி',
+      `- **தினசரி ஆன்லைன் கூட்டம் (Google Meet):** தினமும் இரவு 9:00 மணி IST — ${GOOGLE_MEET_URL}`,
+    ].join('\n');
+  }
+  if (q === 'ஆராதனை நேரம்') return null;
+
+  if (q === 'முகவரி & வழி' || q === 'முகவரி வழி') {
+    return [
+      '**சபை முகவரி & வழிகாட்டுதல்:**',
+      `**முகவரி:** ${data.address}`,
+      `**Google Maps:** ${MAPS_URL}`,
+      '',
+      '**இந்தி ஆராதனை இடம் (ஞாயிறு மாலை 6:30):** திவ்யோதயா சர்வ சமய மையம், கோபாலபுரம், கோயம்புத்தூர்.',
+    ].join('\n');
+  }
+
+  if (q === 'தொடர்பு கொள்ள') {
+    return [
+      '**டிரினிட்டி ஜெப இல்லம் மடுக்கரை — தொடர்பு:**',
+      `- **தொலைபேசி:** ${data.phone}`,
+      `- **WhatsApp:** ${data.whatsapp}`,
+      `- **மின்னஞ்சல்:** ${data.email}`,
+      `- **YouTube:** ${data.youtube}`,
+      `- **Instagram:** ${data.instagram}`,
+      `- **Google Maps:** ${MAPS_URL}`,
+    ].join('\n');
+  }
+
+  if (q === 'வரவிருக்கும் கூட்டங்கள்') {
+    return [
+      '**வரவிருக்கும் நேரடி ஆராதனைகள் (அடுத்தவை முதலில்):**',
+      data.upcomingEventsStr,
+    ].join('\n');
+  }
+
+  if (q === 'आराधना का समय') {
+    return [
+      '**नियमित आराधना समय:**',
+      '- **रविवार आराधना (तमिल):** हर रविवार सुबह 9:30 बजे (बच्चों की सेवकाई सहित)',
+      '- **हिंदी आराधना:** हर रविवार शाम 6:30 बजे (दिव्योदय अंतर-धार्मिक केंद्र, गोपालपुरम, कोयम्बटूर)',
+      '- **बाइबल अध्ययन:** हर गुरुवार शाम 7:30 बजे (प्रत्यक्ष सभा)',
+      '- **प्रतिज्ञा आराधना:** हर महीने की 1 तारीख, सुबह 6:30 बजे',
+      '- **उपवास प्रार्थना:** हर महीने का पहला शनिवार, सुबह 10:30 बजे',
+      '- **रात्रि प्रार्थना:** हर महीने का चौथा शुक्रवार, रात 10:00 बजे',
+      `- **दैनिक ऑनलाइन मीट (Google Meet):** प्रतिदिन रात 9:00 बजे IST — ${GOOGLE_MEET_URL}`,
+    ].join('\n');
+  }
+
+  if (q === 'स्थान और दिशा') {
+    return [
+      '**चर्च का स्थान और दिशा-निर्देश:**',
+      `**पता:** ${data.address}`,
+      `**Google Maps:** ${MAPS_URL}`,
+      '',
+      '**हिंदी आराधना स्थान (रविवार शाम 6:30 बजे):** दिव्योदय अंतर-धार्मिक केंद्र, गोपालपुरम, कोयम्बटूर।',
+    ].join('\n');
+  }
+
+  if (q === 'संपर्क करें') {
+    return [
+      '**ट्रिनिटी प्रेयर हाउस मदुक्करै — संपर्क विवरण:**',
+      `- **फ़ोन:** ${data.phone}`,
+      `- **WhatsApp:** ${data.whatsapp}`,
+      `- **ईमेल:** ${data.email}`,
+      `- **YouTube:** ${data.youtube}`,
+      `- **Instagram:** ${data.instagram}`,
+      `- **Google Maps:** ${MAPS_URL}`,
+    ].join('\n');
+  }
+
+  if (q === 'आगामी बैठकें') {
+    return [
+      '**आगामी प्रत्यक्ष आराधना सेवाएँ:**',
+      data.upcomingEventsStr,
+    ].join('\n');
+  }
+
   if (/^(hi|hello|hey|vanakkam|namaste|good morning|good afternoon|good evening)$/.test(q)) {
+    if (lang === 'ta') {
+      return 'வணக்கம்! **டிரினிட்டி ஜெப இல்லம் மடுக்கரை**-க்கு அன்புடன் வரவேற்கிறோம். ஆராதனை நேரங்கள், முகவரி, சிறப்பு கூட்டங்கள் அல்லது ஊழியங்கள் குறித்து எவ்வாறு உதவலாம்?';
+    }
+    if (lang === 'hi') {
+      return 'नमस्ते! **ट्रिनिटी प्रेयर हाउस मदुक्करै** में आपका हार्दिक स्वागत है। मैं आराधना के समय, पता, बैठकों या सेवकाइयों के बारे में आपकी कैसे सहायता कर सकता हूँ?';
+    }
     return "Hello! Welcome to **Trinity Prayer House Madukkarai**. How can I help you today with service times, directions, upcoming events, or ministries?";
   }
 
@@ -272,6 +429,8 @@ const MessageItem = memo(function MessageItem({ msg }: { msg: Message }) {
 });
 
 export default function ChatbotWindow({ onClose }: { onClose: () => void }) {
+  const { lang } = useLang();
+  const copy = CHAT_COPY[lang] ?? CHAT_COPY.en;
   const [messages, setMessages] = useState<Message[]>(loadStoredMessages);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -310,7 +469,7 @@ export default function ChatbotWindow({ onClose }: { onClose: () => void }) {
     setMessages((prev) => [...prev, { role: 'user', text: trimmed, _id: nextMsgId(), time: new Date() }]);
 
     const churchData = getChurchData();
-    const instantAnswer = getInstantReply(trimmed, churchData, hasHistory);
+    const instantAnswer = getInstantReply(trimmed, churchData, hasHistory, lang);
     if (instantAnswer) {
       setMessages((prev) => [...prev, { role: 'bot', text: instantAnswer, _id: nextMsgId(), time: new Date() }]);
       return;
@@ -352,7 +511,7 @@ export default function ChatbotWindow({ onClose }: { onClose: () => void }) {
       if (!answer) {
         const errMsg = typeof data?.error === 'string' && res.status === 429
           ? data.error
-          : "I'm sorry, I couldn't process that right now. The service may be temporarily unavailable. Please try again in a moment.";
+          : copy.unavailableError;
         setMessages((prev) => [
           ...prev,
           {
@@ -376,13 +535,13 @@ export default function ChatbotWindow({ onClose }: { onClose: () => void }) {
       console.error('Chat API error:', error);
       setMessages((prev) => [
         ...prev,
-        { role: 'bot', text: "Sorry, I couldn't process that request right now.", _id: nextMsgId(), time: new Date() },
+        { role: 'bot', text: copy.networkError, _id: nextMsgId(), time: new Date() },
       ]);
     } finally {
       clearTimeout(timeoutId);
       setIsLoading(false);
     }
-  }, [isLoading]);
+  }, [isLoading, lang, copy.unavailableError, copy.networkError]);
 
   const handleSend = useCallback((e: React.FormEvent) => {
     e.preventDefault();
@@ -411,17 +570,17 @@ export default function ChatbotWindow({ onClose }: { onClose: () => void }) {
             <Image src="/sam-avatar-v3.webp" alt="Trinity Bot" width={40} height={40} className={styles.headerAvatar} />
           </div>
           <div>
-            <h4>Trinity Bot</h4>
-            <span>Online</span>
+            <h4>{copy.botName}</h4>
+            <span>{copy.online}</span>
           </div>
         </div>
         <div style={{ display: 'flex', gap: '0.25rem', alignItems: 'center' }}>
           {messages.length > 0 && (
-            <button type="button" onClick={clearChat} className={styles.closeBtn} aria-label="Clear chat" title="Clear chat">
+            <button type="button" onClick={clearChat} className={styles.closeBtn} aria-label={copy.clearChat} title={copy.clearChat}>
               <Trash2 size={16} />
             </button>
           )}
-          <button type="button" onClick={onClose} className={styles.closeBtn} aria-label="Close chat">
+          <button type="button" onClick={onClose} className={styles.closeBtn} aria-label={copy.closeChat}>
             <X size={18} />
           </button>
         </div>
@@ -431,25 +590,23 @@ export default function ChatbotWindow({ onClose }: { onClose: () => void }) {
         {!hasUserMessages && (
           <div className={styles.welcomeCard}>
             <div className={styles.welcomeAvatarLarge}>
-              <Image src="/sam-avatar-v3.webp" alt="Trinity Bot" width={56} height={56} />
+              <Image src="/sam-avatar-v3.webp" alt={copy.botName} width={56} height={56} />
             </div>
-            <h3>Welcome to Trinity Bot 👋</h3>
-            <p>
-              I&apos;m here to help you with service times, directions, events, and anything about Trinity Prayer House.
-            </p>
+            <h3>{copy.welcomeTitle}</h3>
+            <p>{copy.welcomeDesc}</p>
           </div>
         )}
 
         {showSuggestions && !hasUserMessages && (
           <div className={styles.suggestionsWrap}>
-            {QUICK_SUGGESTIONS.map((suggestion) => (
+            {copy.suggestions.map((suggestion) => (
               <button
-                key={suggestion}
+                key={suggestion.query}
                 className={styles.suggestionChip}
-                onClick={() => handleSuggestionClick(suggestion)}
+                onClick={() => handleSuggestionClick(suggestion.query)}
                 type="button"
               >
-                {suggestion}
+                {suggestion.label}
               </button>
             ))}
           </div>
@@ -482,7 +639,7 @@ export default function ChatbotWindow({ onClose }: { onClose: () => void }) {
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value.slice(0, MAX_INPUT_LENGTH))}
-            placeholder="Ask Trinity Bot anything…"
+            placeholder={copy.placeholder}
             className={styles.inputField}
             maxLength={MAX_INPUT_LENGTH}
           />
@@ -490,7 +647,7 @@ export default function ChatbotWindow({ onClose }: { onClose: () => void }) {
             {input.length}/{MAX_INPUT_LENGTH}
           </div>
         </div>
-        <button type="submit" disabled={!input.trim() || isLoading} className={styles.sendBtn} aria-label="Send message">
+        <button type="submit" disabled={!input.trim() || isLoading} className={styles.sendBtn} aria-label={copy.sendMessage}>
           <Send size={16} />
         </button>
       </form>

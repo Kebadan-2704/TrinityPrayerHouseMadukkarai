@@ -93,7 +93,7 @@ const validate = () => {
             <p className={styles.leadText}>{t.hereToServeDesc}</p>
             <div className={styles.infoList}>
               {[
-                { icon: <MapPin size={20} />, title: t.address, text: 'Trinity Prayer House\u000A16/300, Gandhi Nagar,\u000AMadukkarai, Coimbatore - 641105' },
+                { icon: <MapPin size={20} />, title: t.address, text: `${t.churchName}\n${t.footerAddress}` },
                 { icon: <Phone size={20} />, title: t.phone, text: <><a href="tel:+919786888999">+91 9786888999</a><br /><a href="tel:+919345902228">+91 9345902228</a></> },
                 { icon: <Mail size={20} />, title: t.email, text: 'trinityprayerhouse.mdk@gmail.com' },
               ].map((item, i) => (

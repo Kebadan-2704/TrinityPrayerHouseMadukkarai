@@ -19,6 +19,23 @@ export default function SermonsClient({ latest, archive }: Props) {
 
   return (
     <>
+      {/* Hero header */}
+      <section className={`${styles.headerSection} mesh-editorial-header`}>
+        <div className={styles.headerBg}>
+          <Image src="/slide-4.jpg" alt="Sermons and worship" fill sizes="100vw" style={{ objectFit: 'cover' }} preload />
+          <div className={styles.headerOverlay} />
+        </div>
+        <div className="container" style={{ position: 'relative', zIndex: 2 }}>
+          <ScrollReveal immediate variant="blurIn">
+            <div className={styles.secLabel}>{t.sermonsEyebrow}</div>
+            <h1>
+              {t.sermonsH1a} <i>{t.sermonsH1b}</i>
+            </h1>
+            <p className={styles.headerP}>{t.sermonsSub}</p>
+          </ScrollReveal>
+        </div>
+      </section>
+
       {/* ── Featured latest sermon (click-to-load facade avoids eager YT cookies & JS) ── */}
       <section className={`${styles.featuredSection} pres-band-muted`}>
         <div className={`container ${styles.featuredGrid}`}>
@@ -101,7 +118,7 @@ export default function SermonsClient({ latest, archive }: Props) {
                 rel="noopener noreferrer"
                 className={styles.moreSermonBtn}
               >
-                More Sermons
+                {t.moreSermons}
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="5" y1="12" x2="19" y2="12" />
                   <polyline points="12 5 19 12 12 19" />

@@ -45,7 +45,7 @@
 }
 
 .secLabel {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-sans);
   font-size: 0.68rem;
   text-transform: uppercase;
   letter-spacing: 0.25em;
@@ -161,7 +161,7 @@
 }
 
 .infoItem h4 {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-sans);
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -174,7 +174,7 @@
   color: var(--text-body);
   font-size: 0.95rem;
   line-height: 1.55;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .infoItem p a {
@@ -308,7 +308,12 @@
   position: absolute;
   top: 0.9rem;
   left: 1.1rem;
+  max-width: calc(100% - 2.2rem);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 0.88rem;
+  line-height: 1.3;
   color: var(--text-muted);
   pointer-events: none;
   transition: all 0.2s var(--ease-out);
@@ -448,4 +453,42 @@
 .mapSection:hover iframe {
   filter: grayscale(0%) contrast(1);
   box-shadow: var(--shadow-lg);
+}
+
+:global(html:lang(ta)) .secLabel,
+:global(html:lang(hi)) .secLabel,
+:global(html:lang(ta)) .infoItem h4,
+:global(html:lang(hi)) .infoItem h4,
+:global(html:lang(ta)) .submitBtn,
+:global(html:lang(hi)) .submitBtn {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+:global(html:lang(ta)) .headerSection h1,
+:global(html:lang(hi)) .headerSection h1,
+:global(html:lang(ta)) .infoCol h2,
+:global(html:lang(hi)) .infoCol h2,
+:global(html:lang(ta)) .formCard h3,
+:global(html:lang(hi)) .formCard h3 {
+  line-height: 1.34;
+  letter-spacing: 0;
+}
+
+:global(html:lang(hi)) .headerSection i {
+  font-style: normal;
+}
+
+:global(html:lang(ta)) .inputGroup.hasValue label,
+:global(html:lang(ta)) .inputGroup input:focus ~ label,
+:global(html:lang(ta)) .inputGroup textarea:focus ~ label,
+:global(html:lang(hi)) .inputGroup.hasValue label,
+:global(html:lang(hi)) .inputGroup input:focus ~ label,
+:global(html:lang(hi)) .inputGroup textarea:focus ~ label {
+  top: -0.58rem;
+  font-size: 0.74rem;
+  text-transform: none;
+  letter-spacing: 0;
 }

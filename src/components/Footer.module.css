@@ -53,6 +53,16 @@
   .footerGrid { gap: 1.5rem; padding-bottom: 1.5rem; }
 }
 
+.brandCol,
+.navCol,
+.contactCol {
+  min-width: 0;
+}
+
+.contactCol li > div {
+  min-width: 0;
+}
+
 .logo {
   display: flex;
   align-items: center;
@@ -357,5 +367,49 @@
     justify-content: center;
     gap: 0.75rem 1rem;
   }
+}
+
+:global(html:lang(ta)) .churchName,
+:global(html:lang(hi)) .churchName {
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+
+:global(html:lang(ta)) .location,
+:global(html:lang(hi)) .location {
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+:global(html:lang(ta)) .heading,
+:global(html:lang(hi)) .heading {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  margin-bottom: 1.35rem;
+}
+
+:global(html:lang(ta)) .contactCol span,
+:global(html:lang(hi)) .contactCol span {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+:global(html:lang(ta)) .mission,
+:global(html:lang(hi)) .mission,
+:global(html:lang(ta)) .linkList a,
+:global(html:lang(hi)) .linkList a,
+:global(html:lang(ta)) .serviceName,
+:global(html:lang(hi)) .serviceName,
+:global(html:lang(ta)) .serviceTime,
+:global(html:lang(hi)) .serviceTime,
+:global(html:lang(ta)) .contactCol p,
+:global(html:lang(hi)) .contactCol p {
+  line-height: 1.65;
 }
 

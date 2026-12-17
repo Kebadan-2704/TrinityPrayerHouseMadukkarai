@@ -1,8 +1,6 @@
 // Server Component — data is fetched at request time on the server.
 // No client-side fetch delay; sermons are embedded in the HTML sent to the browser.
-import Image from 'next/image';
 import styles from './page.module.css';
-import ScrollReveal from '@/components/ui/ScrollReveal';
 import SermonsClient from './SermonsClient';
 import { getSermons } from '@/lib/sermons';
 import { serializeJsonLd } from '@/lib/jsonLd';
@@ -50,26 +48,7 @@ export default async function Sermons() {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <div className={styles.pageWrap}>
-        {/* Hero header */}
-        <section className={`${styles.headerSection} mesh-editorial-header`}>
-          <div className={styles.headerBg}>
-            <Image src="/slide-4.jpg" alt="Sermons and worship" fill sizes="100vw" style={{ objectFit: 'cover' }} preload />
-            <div className={styles.headerOverlay} />
-          </div>
-          <div className="container" style={{ position: 'relative', zIndex: 2 }}>
-            <ScrollReveal immediate variant="blurIn">
-              <div className={styles.secLabel}>The Word</div>
-              <h1>
-                Sermons &amp; <i>Messages</i>
-              </h1>
-              <p className={styles.headerP}>
-                Be transformed by the Word of God. Watch our latest messages and explore our library of sermons.
-              </p>
-            </ScrollReveal>
-          </div>
-        </section>
-
-        {/* Interactive sections — modal, video grid etc. */}
+        {/* Hero + interactive sections */}
         <SermonsClient latest={latest} archive={archive} />
       </div>
     </>

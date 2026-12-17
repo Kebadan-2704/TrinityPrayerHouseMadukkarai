@@ -2,7 +2,7 @@
 .headerSection { position: relative; background: var(--primary); color: #fff; text-align: center; padding: 8rem 0; overflow: hidden; }
 .headerBg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
 .gradientOrb { position: absolute; top: -50%; left: 50%; transform: translateX(-50%); width: 80vw; height: 80vw; background: radial-gradient(circle, rgba(201,169,110,0.12) 0%, transparent 60%); border-radius: 50%; filter: blur(40px); }
-.secLabel { font-family: 'Inter', sans-serif; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.25em; color: var(--accent); margin-bottom: 1rem; font-weight: 700; }
+.secLabel { font-family: var(--font-sans); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.25em; color: var(--accent); margin-bottom: 1rem; font-weight: 700; }
 .headerSection h1 { font-size: clamp(2.5rem, 6vw, 4.5rem); color: #fff; line-height: 1.1; margin-bottom: 1.5rem; }
 .headerSection i { color: var(--accent); }
 .headerSection p { max-width: 600px; margin: 0 auto; font-size: 1rem; color: rgba(255,255,255,0.7); line-height: 1.6; }
@@ -14,15 +14,19 @@
 .secondaryCard { background: var(--surface-alt); border-radius: var(--radius-lg); padding: 2rem; box-shadow: var(--shadow-md); border: 1px solid var(--border); }
 
 .cardHeader { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 1.25rem; }
-.cardHeader h3 { font-size: 1.15rem; margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.cardHeader h3 { font-size: 1.15rem; margin: 0; min-width: 0; overflow-wrap: break-word; }
 
-.upiNumber { font-family: 'EB Garamond', serif; font-size: 2rem; color: var(--text-primary); margin: 0.6rem 0 0; line-height: 1; text-align: center; }
+.upiNumber { font-family: var(--font-display); font-size: 2rem; color: var(--text-primary); margin: 0.6rem 0 0; line-height: 1; text-align: center; }
 
 .qrWrap { display: flex; justify-content: center; margin: 1.25rem 0 0.75rem; }
 .qrImage { border-radius: var(--radius-md); border: 4px solid var(--border); box-shadow: var(--shadow-sm); display: block; }
-.upiId { text-align: center; font-family: 'Inter', sans-serif; font-size: 0.95rem; font-weight: 700; color: var(--text-primary); letter-spacing: 0.03em; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.6rem 1rem; margin-top: 0.25rem; overflow-wrap: anywhere; }
+.upiId { text-align: center; font-family: var(--font-sans); font-size: 0.95rem; font-weight: 700; color: var(--text-primary); letter-spacing: 0.03em; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.6rem 1rem; margin-top: 0.25rem; overflow-wrap: anywhere; }
 
 @media (max-width: 600px) {
+  .giveGrid {
+    margin-top: -1.5rem;
+  }
+
   .cardHeader {
     align-items: flex-start;
   }
@@ -34,6 +38,26 @@
   .upiNumber {
     font-size: 1.8rem;
     line-height: 1.15;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
+}
+
+:global(html:lang(ta)) .secLabel,
+:global(html:lang(hi)) .secLabel {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+:global(html:lang(ta)) .headerSection h1,
+:global(html:lang(hi)) .headerSection h1,
+:global(html:lang(ta)) .cardHeader h3,
+:global(html:lang(hi)) .cardHeader h3 {
+  line-height: 1.32;
+  letter-spacing: 0;
+}
+
+:global(html:lang(hi)) .headerSection i {
+  font-style: normal;
 }

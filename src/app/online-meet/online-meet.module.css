@@ -109,11 +109,13 @@
   justify-content: center;
   gap: 1rem;
   text-align: left;
+  min-width: 0;
 }
 
 .infoItem div {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .infoItem strong {
@@ -204,4 +206,31 @@
 @keyframes blink {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.3; }
+}
+
+:global(html:lang(ta)) .secLabel,
+:global(html:lang(hi)) .secLabel,
+:global(html:lang(ta)) .liveBadge,
+:global(html:lang(hi)) .liveBadge {
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+:global(html:lang(ta)) .meetCard h2,
+:global(html:lang(hi)) .meetCard h2 {
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+
+:global(html:lang(ta)) .cardDesc,
+:global(html:lang(hi)) .cardDesc {
+  line-height: 1.85;
+}
+
+:global(html:lang(ta)) .joinBtn,
+:global(html:lang(hi)) .joinBtn {
+  font-size: 0.95rem !important;
+  letter-spacing: 0 !important;
 }

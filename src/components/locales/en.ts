@@ -1,7 +1,11 @@
 export const en = {
-  // Nav
+  // Nav & UI chrome
   home: 'Home', about: 'Vision', mission: 'Mission', sermons: 'Sermons', ministries: 'Ministries',
   events: 'Special Meetings', googleMeet: 'Google Meet', giving: 'Giving', contact: 'Contact', planVisit: 'Plan a Visit',
+  changeLanguage: 'Change language', openMenu: 'Open menu', closeMenu: 'Close menu',
+  languageLabel: 'Language', closeModal: 'Close language modal',
+  keepEnglishDismiss: 'Keep English and dismiss language bar',
+  scrollLabel: 'Scroll',
   // Hero
   eyebrow: 'TRINITY PRAYER HOUSE · MADUKKARAI',
   heroTitle1: 'A Place of', heroTitle2: 'Encounter', heroTitle3: '&', heroTitle4: 'Peace',
@@ -32,9 +36,18 @@ export const en = {
   selectLang: 'Select Your Language',
   selectLangSub: 'Choose your preferred language to browse the website',
   // Footer
+  churchName: 'Trinity Prayer House',
+  locationTag: 'MADUKKARAI, COIMBATORE',
   footerMission: 'Building a house of prayer for all nations. Reaching the unreached since 1976.',
   navigate: 'NAVIGATE', services: 'SERVICES', contactUs: 'CONTACT',
   phone: 'Phone / WhatsApp', email: 'Email', address: 'Address',
+  footerAddress: '16/300, Gandhi Nagar, Madukkarai, Coimbatore - 641105',
+  promiseTime: '1st of Every Month, 6:30 AM',
+  sunTime: 'Sundays, 9:30 AM',
+  hindiTime: 'Sundays, 6:30 PM',
+  bibleTime: 'Thursdays, 6:30 PM',
+  onlineMeetName: 'Google Online Meet',
+  onlineMeetTime: 'Mon to Sat, 9:00 PM',
   rights: 'All rights reserved.',
   // About/Vision
   aboutUs: 'VISION', aboutH1a: 'Our', aboutH1b: 'History', aboutH1c: '& Calling',
@@ -46,9 +59,14 @@ export const en = {
   seniorPastor: 'SENIOR PASTOR', pastorDesc: 'Dedicated to preaching the uncompromised Gospel and equipping the next generation of believers in Coimbatore.',
   aboutQuote: 'We are not just building a church; we are building people.',
   // Sermons
+  sermonsEyebrow: 'The Word',
+  sermonsH1a: 'Sermons &',
+  sermonsH1b: 'Messages',
+  sermonsSub: 'Be transformed by the Word of God. Watch our latest messages and explore our library of sermons.',
   featuredDesc: 'A powerful worship service delivered by Pastor Vasanth Sathyanathan from Trinity Prayer House Madukkarai.',
   visitYT: 'Visit YouTube Channel', messages: 'MESSAGES', recentSermons: 'Recent', recentSermonsI: 'Sermons',
   sundayService: 'Sunday Service',
+  moreSermons: 'More Sermons',
   // Ministries
   ministriesLabel: 'OUR MINISTRIES', ministriesH1a: 'Our', ministriesH1b: 'Ministries',
   ministriesSub: 'Discover how we serve God and our community across different areas.',
@@ -82,6 +100,11 @@ export const en = {
   sending: 'Sending…',
   required: 'Required',
   invalidEmail: 'Invalid email',
+  // Meet notifier
+  meetWarningTitle: 'Upcoming Meet',
+  meetWarningBody: 'We will have a meet in 10 minutes.',
+  meetLiveTitle: 'Daily Meet Started!',
+  meetLiveBody: 'Google Meet has started, please join.',
 };
 
 export type Translations = typeof en;

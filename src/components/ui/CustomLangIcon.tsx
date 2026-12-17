@@ -30,7 +30,7 @@ export default function CustomLangIcon({
         fontWeight="bold" 
         stroke="none" 
         fill="currentColor" 
-        fontFamily="system-ui, -apple-system, sans-serif"
+        fontFamily="var(--font-ta-sans, system-ui, -apple-system, sans-serif)"
       >
         அ
       </text>

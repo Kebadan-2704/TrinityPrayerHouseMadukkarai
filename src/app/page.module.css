@@ -1,14 +1,15 @@
 /* ===== HERO ===== */
 .hero {
   position: relative;
-  height: 100svh;
-  min-height: 560px;
+  min-height: 100svh;
+  height: auto;
+  padding-bottom: 5.5rem;
   display: flex;
   align-items: center;
   overflow: hidden;
 }
 @media (min-width: 768px) {
-  .hero { min-height: 720px; }
+  .hero { min-height: 720px; padding-bottom: 6.5rem; }
 }
 
 .heroBg {
@@ -90,6 +91,7 @@
 .heroEyebrow::before {
   content: '';
   display: block;
+  flex-shrink: 0;
   width: 24px;
   height: 1px;
   background: linear-gradient(90deg, var(--accent), transparent);
@@ -99,6 +101,7 @@
 .heroEyebrow::after {
   content: '';
   display: block;
+  flex-shrink: 0;
   width: 24px;
   height: 1px;
   background: linear-gradient(-90deg, var(--accent), transparent);
@@ -487,13 +490,16 @@
 @media (max-width: 767px) {
   .serviceItem:nth-child(7):not(.viewMoreWrapper) {
     grid-column: 1 / -1;
-    max-width: 60%;
+    max-width: min(100%, 280px);
+    width: 100%;
     margin: 0 auto;
   }
 }
 
 .serviceCard {
   position: relative;
+  display: flex;
+  flex-direction: column;
   background: var(--surface-elevated);
   border-radius: var(--radius-md);
   padding: 1.15rem 1rem;
@@ -543,6 +549,7 @@
   color: var(--text-primary);
   margin-bottom: 0.5rem;
   line-height: 1.2;
+  overflow-wrap: break-word;
 }
 .time {
   font-family: var(--font-display);
@@ -678,6 +685,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
   padding: 0.6rem 0.6rem 0.6rem 1rem;
   background: rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(16px) saturate(180%);
@@ -704,6 +713,9 @@
   font-size: 0.95rem;
   font-weight: 600;
   letter-spacing: 0.02em;
+  min-width: 0;
+  overflow-wrap: break-word;
+  line-height: 1.32;
 }
 @media (min-width: 768px) {
   .communityLabel span { font-size: 1.15rem; }
@@ -900,4 +912,106 @@
 
 .viewMoreCard:hover .viewMoreBtn svg {
   transform: translateX(4px);
+}
+
+/* ===== Indic script typography & layout refinements (Tamil & Hindi) ===== */
+:global(html:lang(ta)) .heroEyebrow,
+:global(html:lang(hi)) .heroEyebrow {
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  line-height: 1.45;
+}
+
+@media (min-width: 768px) {
+  :global(html:lang(ta)) .heroEyebrow,
+  :global(html:lang(hi)) .heroEyebrow {
+    font-size: 0.86rem;
+    letter-spacing: 0.02em;
+  }
+}
+
+@media (max-width: 480px) {
+  :global(html:lang(ta)) .heroEyebrow::after,
+  :global(html:lang(hi)) .heroEyebrow::after {
+    display: none;
+  }
+}
+
+:global(html:lang(ta)) .heroHeadline,
+:global(html:lang(hi)) .heroHeadline {
+  font-size: clamp(1.9rem, 5.2vw, 4.15rem);
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+
+:global(html:lang(hi)) .heroHeadline i,
+:global(html:lang(hi)) .sectionHeading i,
+:global(html:lang(hi)) .welcomeText h2 i,
+:global(html:lang(hi)) .latestSermonText i {
+  font-style: normal;
+}
+
+:global(html:lang(ta)) .heroScroll,
+:global(html:lang(hi)) .heroScroll {
+  letter-spacing: 0.04em;
+  text-transform: none;
+  font-size: 0.7rem;
+}
+
+:global(html:lang(ta)) .secLabel,
+:global(html:lang(hi)) .secLabel {
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+:global(html:lang(ta)) .sectionHeading,
+:global(html:lang(hi)) .sectionHeading,
+:global(html:lang(ta)) .welcomeText h2,
+:global(html:lang(hi)) .welcomeText h2,
+:global(html:lang(ta)) .latestSermonText h2,
+:global(html:lang(hi)) .latestSermonText h2,
+:global(html:lang(ta)) .viewMoreText h3,
+:global(html:lang(hi)) .viewMoreText h3 {
+  line-height: 1.34;
+  letter-spacing: 0;
+}
+
+:global(html:lang(ta)) .editorialLink,
+:global(html:lang(hi)) .editorialLink,
+:global(html:lang(ta)) .viewMoreBtn,
+:global(html:lang(hi)) .viewMoreBtn {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+:global(html:lang(ta)) .prayerQuote,
+:global(html:lang(hi)) .prayerQuote {
+  line-height: 1.45;
+  letter-spacing: 0;
+}
+
+:global(html:lang(hi)) .prayerQuote {
+  font-style: normal;
+}
+
+:global(html:lang(ta)) .serviceItem h3,
+:global(html:lang(hi)) .serviceItem h3 {
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+
+:global(html:lang(ta)) .desc,
+:global(html:lang(hi)) .desc {
+  line-height: 1.62;
+}
+
+:global(html:lang(ta)) .communityLabel span,
+:global(html:lang(hi)) .communityLabel span {
+  letter-spacing: 0;
+  font-size: clamp(0.88rem, 1.8vw, 1.08rem);
 }

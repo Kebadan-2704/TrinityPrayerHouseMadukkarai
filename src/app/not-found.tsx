@@ -15,7 +15,7 @@ export default function NotFound() {
             <span style={{ fontSize: '5rem', fontWeight: 800, color: '#d4b978' }}>404</span>
           </div>
         </div>
-        <h1 style={{ fontFamily: 'Cormorant Garamond, Georgia, serif', fontSize: '2.5rem', color: 'var(--text-primary)', marginBottom: '1rem' }}>
+        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: '2.5rem', color: 'var(--text-primary)', marginBottom: '1rem' }}>
           Page Not Found
         </h1>
         <p style={{ color: 'var(--text-muted)', marginBottom: '2rem', lineHeight: '1.7' }}>

@@ -10,6 +10,7 @@ import {
   isDailyMeetLive,
   isDailyMeetWarning,
 } from '@/lib/istSchedule';
+import { useLang } from '@/components/LangContext';
 
 function urlBase64ToUint8Array(base64String: string) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -23,6 +24,7 @@ function urlBase64ToUint8Array(base64String: string) {
 }
 
 export default function MeetNotifier() {
+  const { t } = useLang();
   const [showWarning, setShowWarning] = useState(false);
   const [showLive, setShowLive] = useState(false);
   const [dismissedLive, setDismissedLive] = useState(false);
@@ -216,10 +218,10 @@ export default function MeetNotifier() {
           </div>
           <div>
             <strong style={{ display: 'block', fontSize: '16px', marginBottom: '2px' }}>
-              {isLiveActive ? 'Daily Meet Started!' : 'Upcoming Meet'}
+              {isLiveActive ? t.meetLiveTitle : t.meetWarningTitle}
             </strong>
             <span style={{ fontSize: '14px', opacity: 0.9 }}>
-              {isLiveActive ? 'Google Meet has started, please join.' : 'We will have a meet in 10 minutes.'}
+              {isLiveActive ? t.meetLiveBody : t.meetWarningBody}
             </span>
           </div>
         </Link>

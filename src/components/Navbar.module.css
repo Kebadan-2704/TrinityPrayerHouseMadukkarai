@@ -110,6 +110,7 @@
   text-transform: uppercase;
   padding: 0.45rem 0.55rem;
   border-radius: var(--radius-pill);
+  white-space: nowrap;
   transition: color 0.25s ease, background 0.25s ease;
 }
 
@@ -161,6 +162,7 @@
   padding: 0.62rem 1.35rem !important;
   font-size: 0.64rem !important;
   border-radius: var(--radius-pill) !important;
+  white-space: nowrap;
 }
 
 .mobileToggle {
@@ -253,7 +255,7 @@
   width: 100%;
   min-width: 0;
   flex-wrap: wrap;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   line-height: 1.1;
   border-bottom: 1px solid rgba(255, 255, 255, 0.04);
 }
@@ -370,4 +372,59 @@
   .mobileLinkWrap {
     animation: none;
   }
+}
+
+/* Indic script alignment & spacing overrides */
+:global(html:lang(ta)) .navbar.scrolled,
+:global(html:lang(hi)) .navbar.scrolled {
+  max-width: 1320px;
+}
+
+:global(html:lang(ta)) .desktopNav,
+:global(html:lang(hi)) .desktopNav {
+  gap: 0.08rem;
+}
+
+:global(html:lang(ta)) .navLink,
+:global(html:lang(hi)) .navLink {
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  padding: 0.42rem 0.46rem;
+  line-height: 1.35;
+}
+
+:global(html:lang(ta)) .ctaBtn,
+:global(html:lang(hi)) .ctaBtn {
+  font-size: 0.76rem !important;
+  letter-spacing: 0 !important;
+  text-transform: none;
+  padding: 0.56rem 1.05rem !important;
+  line-height: 1.35;
+}
+
+:global(html:lang(ta)) .mobileLink,
+:global(html:lang(hi)) .mobileLink {
+  font-size: clamp(1.25rem, 4.8vw, 2.05rem);
+  line-height: 1.38;
+  padding: 0.48rem 0;
+}
+
+:global(html:lang(ta)) .mobileLinkNum,
+:global(html:lang(hi)) .mobileLinkNum {
+  letter-spacing: 0.04em;
+  transform: none;
+}
+
+:global(html:lang(ta)) .mobileLangBtn,
+:global(html:lang(hi)) .mobileLangBtn {
+  letter-spacing: 0;
+  font-size: 0.92rem;
+}
+
+:global(html:lang(ta)) .mobileCta,
+:global(html:lang(hi)) .mobileCta {
+  font-size: 0.9rem !important;
+  letter-spacing: 0 !important;
 }

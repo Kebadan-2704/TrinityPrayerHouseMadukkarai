@@ -125,15 +125,26 @@
   flex: 1;
   letter-spacing: 0.02em;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .langNative {
-  font-size: 0.82rem;
-  color: rgba(255, 255, 255, 0.42);
+  font-size: 0.88rem;
+  color: rgba(255, 255, 255, 0.56);
   font-weight: 500;
+  line-height: 1.4;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+
+.langNative[lang="ta"],
+.quickPill[lang="ta"] {
+  font-family: var(--font-ta-sans), var(--font-sans);
+}
+
+.langNative[lang="hi"],
+.quickPill[lang="hi"] {
+  font-family: var(--font-hi-sans), var(--font-sans);
 }
 
 @media (max-width: 480px) {
@@ -251,4 +262,28 @@
   .quickPromptLabel {
     display: none;
   }
+}
+
+:global(html:lang(ta)) .title,
+:global(html:lang(hi)) .title {
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+
+:global(html:lang(ta)) .subtitle,
+:global(html:lang(hi)) .subtitle {
+  line-height: 1.65;
+  font-size: 0.92rem;
+}
+
+:global(html:lang(ta)) .quickPromptLabel,
+:global(html:lang(hi)) .quickPromptLabel {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.78rem;
+}
+
+:global(html:lang(ta)) .quickPill,
+:global(html:lang(hi)) .quickPill {
+  line-height: 1.35;
 }

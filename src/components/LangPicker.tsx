@@ -29,7 +29,7 @@ export default function LangPicker() {
     <>
       {showQuickPrompt && !showPicker && (
         <aside className={styles.quickPrompt} aria-label="Quick language selector">
-          <div className={styles.quickPromptLabel}>Language</div>
+          <div className={styles.quickPromptLabel}>{t.languageLabel}</div>
           <div className={styles.quickPromptPills}>
             {languages.map((l) => (
               <button
@@ -37,6 +37,7 @@ export default function LangPicker() {
                 type="button"
                 className={`${styles.quickPill} ${lang === l.code ? styles.quickPillActive : ''}`}
                 onClick={() => setLang(l.code)}
+                lang={l.code}
               >
                 <CountryFlag code={l.flagCode} alt={l.label} width={16} height={11} />
                 <span>{l.native}</span>
@@ -47,7 +48,7 @@ export default function LangPicker() {
             type="button"
             className={styles.quickDismiss}
             onClick={dismissQuickPrompt}
-            aria-label="Keep English and dismiss language bar"
+            aria-label={t.keepEnglishDismiss}
           >
             <X size={14} />
           </button>
@@ -70,7 +71,7 @@ export default function LangPicker() {
               type="button"
               className={styles.modalClose}
               onClick={() => setShowPicker(false)}
-              aria-label="Close language modal"
+              aria-label={t.closeModal}
             >
               <X size={18} />
             </button>
@@ -91,7 +92,7 @@ export default function LangPicker() {
                 >
                   <CountryFlag code={l.flagCode} alt={l.label} width={28} height={20} className={styles.flag} />
                   <span className={styles.langLabel}>{l.label}</span>
-                  <span className={styles.langNative}>{l.native}</span>
+                  <span className={styles.langNative} lang={l.code}>{l.native}</span>
                 </button>
               ))}
             </div>

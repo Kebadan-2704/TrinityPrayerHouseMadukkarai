@@ -1,7 +1,14 @@
 import type { Metadata, Viewport } from 'next';
 import { GoogleAnalytics } from '@next/third-parties/google';
 import { SpeedInsights } from '@vercel/speed-insights/next';
-import { Cormorant_Garamond, Plus_Jakarta_Sans } from 'next/font/google';
+import {
+  Cormorant_Garamond,
+  Plus_Jakarta_Sans,
+  Noto_Serif_Tamil,
+  Noto_Sans_Tamil,
+  Noto_Serif_Devanagari,
+  Noto_Sans_Devanagari,
+} from 'next/font/google';
 import './globals.css';
 import './presentation.css';
 import ClientProviders from '@/components/ClientProviders';
@@ -13,7 +20,7 @@ const cormorant = Cormorant_Garamond({
   weight: ['400', '500', '600', '700'],
   style: ['normal', 'italic'],
   display: 'swap',
-  variable: '--font-display',
+  variable: '--font-latin-display',
 });
 
 const jakarta = Plus_Jakarta_Sans({
@@ -21,7 +28,36 @@ const jakarta = Plus_Jakarta_Sans({
   weight: ['400', '500', '600', '700', '800'],
   style: ['normal'],
   display: 'swap',
-  variable: '--font-sans',
+  variable: '--font-latin-sans',
+});
+
+const notoSerifTamil = Noto_Serif_Tamil({
+  subsets: ['tamil', 'latin'],
+  style: ['normal', 'italic'],
+  display: 'swap',
+  preload: false,
+  variable: '--font-ta-display',
+});
+
+const notoSansTamil = Noto_Sans_Tamil({
+  subsets: ['tamil', 'latin'],
+  display: 'swap',
+  preload: false,
+  variable: '--font-ta-sans',
+});
+
+const notoSerifDevanagari = Noto_Serif_Devanagari({
+  subsets: ['devanagari', 'latin'],
+  display: 'swap',
+  preload: false,
+  variable: '--font-hi-display',
+});
+
+const notoSansDevanagari = Noto_Sans_Devanagari({
+  subsets: ['devanagari', 'latin'],
+  display: 'swap',
+  preload: false,
+  variable: '--font-hi-sans',
 });
 
 export const metadata: Metadata = {
@@ -119,7 +155,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   };
 
   return (
-    <html lang="en" className={`${cormorant.variable} ${jakarta.variable}`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${cormorant.variable} ${jakarta.variable} ${notoSerifTamil.variable} ${notoSansTamil.variable} ${notoSerifDevanagari.variable} ${notoSansDevanagari.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <link rel="apple-touch-icon" href="/tph-icon-192.png" />
         <link rel="icon" type="image/png" sizes="32x32" href="/tph-icon-192.png" />

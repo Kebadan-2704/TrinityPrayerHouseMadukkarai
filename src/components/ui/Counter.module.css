@@ -1,5 +1,9 @@
 .statCard {
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
   padding: 1.35rem 1rem 1.5rem;
   border-radius: var(--radius-lg);
   background: linear-gradient(145deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%);
@@ -124,5 +128,27 @@
   }
   .label {
     font-size: 0.58rem;
+  }
+}
+
+:global(html:lang(ta)) .label,
+:global(html:lang(hi)) .label {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}
+
+:global(html:lang(ta)) .statCard:hover .label,
+:global(html:lang(hi)) .statCard:hover .label {
+  letter-spacing: 0;
+}
+
+@media (max-width: 480px) {
+  :global(html:lang(ta)) .label,
+  :global(html:lang(hi)) .label {
+    font-size: 0.72rem;
+    letter-spacing: 0;
   }
 }

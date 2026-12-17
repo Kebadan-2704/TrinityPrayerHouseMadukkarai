@@ -22,4 +22,33 @@
 .pastorInfo p { color: var(--text-muted); line-height: 1.7; font-size: 0.92rem; }
 
 .quoteBlock { background: linear-gradient(135deg, var(--accent), #b8966a); padding: 2.5rem; border-radius: var(--radius-lg); }
-.quoteBlock h3 { font-family: 'EB Garamond', serif; font-style: italic; font-size: clamp(1.3rem, 2.5vw, 1.8rem); line-height: 1.3; color: #fff; }
+.quoteBlock h3 { font-family: var(--font-display); font-style: italic; font-size: clamp(1.3rem, 2.5vw, 1.8rem); line-height: 1.3; color: #fff; }
+
+:global(html:lang(ta)) .secLabel,
+:global(html:lang(hi)) .secLabel {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+:global(html:lang(ta)) .headerSection h1,
+:global(html:lang(hi)) .headerSection h1,
+:global(html:lang(ta)) .mainText h2,
+:global(html:lang(hi)) .mainText h2,
+:global(html:lang(ta)) .pastorInfo h3,
+:global(html:lang(hi)) .pastorInfo h3 {
+  line-height: 1.34;
+  letter-spacing: 0;
+}
+
+:global(html:lang(ta)) .quoteBlock h3,
+:global(html:lang(hi)) .quoteBlock h3 {
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+:global(html:lang(hi)) .quoteBlock h3,
+:global(html:lang(hi)) .headerSection i {
+  font-style: normal;
+}

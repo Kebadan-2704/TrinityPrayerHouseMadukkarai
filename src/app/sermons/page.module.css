@@ -18,7 +18,7 @@
 .featuredDate { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; margin-bottom: 1rem; }
 .featuredDesc { color: var(--text-body); line-height: 1.7; margin-bottom: 1.5rem; font-size: 0.92rem; }
 
-.editorialLink { display: inline-flex; align-items: center; gap: 0.6rem; font-family: 'Inter', sans-serif; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-primary); border-bottom: 1px solid var(--accent); padding-bottom: 0.4rem; transition: gap 0.3s ease, color 0.3s ease; }
+.editorialLink { display: inline-flex; align-items: center; gap: 0.6rem; font-family: var(--font-sans); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-primary); border-bottom: 1px solid var(--accent); padding-bottom: 0.4rem; transition: gap 0.3s ease, color 0.3s ease; }
 @media (hover: hover) {
   .editorialLink:hover { gap: 1rem; color: var(--accent); }
 }
@@ -133,4 +133,37 @@
   background: linear-gradient(90deg, var(--surface-alt) 25%, rgba(212,185,120,0.08) 50%, var(--surface-alt) 75%);
   background-size: 800px 100%;
   animation: shimmer 1.6s infinite linear;
+}
+
+:global(html:lang(ta)) .secLabel,
+:global(html:lang(hi)) .secLabel,
+:global(html:lang(ta)) .featuredDate,
+:global(html:lang(hi)) .featuredDate,
+:global(html:lang(ta)) .editorialLink,
+:global(html:lang(hi)) .editorialLink,
+:global(html:lang(ta)) .scSeries,
+:global(html:lang(hi)) .scSeries,
+:global(html:lang(ta)) .moreSermonBtn,
+:global(html:lang(hi)) .moreSermonBtn {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+:global(html:lang(ta)) .headerSection h1,
+:global(html:lang(hi)) .headerSection h1,
+:global(html:lang(ta)) .featuredInfo h2,
+:global(html:lang(hi)) .featuredInfo h2,
+:global(html:lang(ta)) .archiveTitle,
+:global(html:lang(hi)) .archiveTitle,
+:global(html:lang(ta)) .scTitle,
+:global(html:lang(hi)) .scTitle {
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+
+:global(html:lang(hi)) .headerSection i,
+:global(html:lang(hi)) .archiveTitle i {
+  font-style: normal;
 }

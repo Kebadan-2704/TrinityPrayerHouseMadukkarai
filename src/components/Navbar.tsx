@@ -163,7 +163,7 @@ export default function Navbar() {
               aria-haspopup="dialog"
               aria-expanded={showPicker}
               aria-controls="lang-picker-modal"
-              aria-label="Change language"
+              aria-label={t.changeLanguage}
             >
               <CustomLangIcon size={22} strokeWidth={1.75} />
             </button>
@@ -181,7 +181,7 @@ export default function Navbar() {
               onClick={() => setIsOpen((o) => !o)}
               aria-expanded={isOpen}
               aria-controls="mobile-navigation"
-              aria-label={isOpen ? 'Close menu' : 'Open menu'}
+              aria-label={isOpen ? t.closeMenu : t.openMenu}
             >
               <div className={`${styles.hamburger} ${isOpen ? styles.open : ''}`}>
                 <span />
@@ -212,7 +212,7 @@ export default function Navbar() {
                   href={item.href}
                   className={`${styles.mobileLink} ${pathname === item.href ? styles.active : ''}`}
                   onClick={closeMenu}
-                  style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}
+                  style={{ position: 'relative' }}
                 >
                   <span className={styles.mobileLinkNum}>{String(i + 1).padStart(2, '0')}</span>
                   {item.label}
@@ -229,7 +229,7 @@ export default function Navbar() {
                   closeMenu();
                 }}
               >
-                <CustomLangIcon size={24} strokeWidth={1.75} /> Change language
+                <CustomLangIcon size={24} strokeWidth={1.75} /> {t.changeLanguage}
               </button>
               <Link
                 href="https://www.google.com/maps/dir/?api=1&destination=Trinity+Prayer+House+Madukkarai+Coimbatore"

@@ -22,8 +22,8 @@ export default function Footer() {
               <Image src="/tph-logo.png" alt="Trinity Prayer House" width={44} height={44} style={{ borderRadius: '10px' }} />
             </div>
             <div className={styles.logoText}>
-              <span className={styles.churchName}>Trinity Prayer House</span>
-              <span className={styles.location}>MADUKKARAI, COIMBATORE</span>
+              <span className={styles.churchName}>{t.churchName}</span>
+              <span className={styles.location}>{t.locationTag}</span>
             </div>
           </div>
           <p className={styles.mission}>{t.footerMission}</p>
@@ -52,23 +52,23 @@ export default function Footer() {
           <ul className={styles.serviceList}>
             <li className={styles.serviceItem}>
               <span className={styles.serviceName}>{t.promiseService}</span>
-              <span className={styles.serviceTime}>1st of Every Month, 6:30 AM</span>
+              <span className={styles.serviceTime}>{t.promiseTime}</span>
             </li>
             <li className={styles.serviceItem}>
               <span className={styles.serviceName}>{t.sunWorship}</span>
-              <span className={styles.serviceTime}>Sundays, 9:30 AM</span>
+              <span className={styles.serviceTime}>{t.sunTime}</span>
             </li>
             <li className={styles.serviceItem}>
               <span className={styles.serviceName}>{t.hindiService}</span>
-              <span className={styles.serviceTime}>Sundays, 6:30 PM</span>
+              <span className={styles.serviceTime}>{t.hindiTime}</span>
             </li>
             <li className={styles.serviceItem}>
               <span className={styles.serviceName}>{t.bibleStudy}</span>
-              <span className={styles.serviceTime}>Thursdays, 6:30 PM</span>
+              <span className={styles.serviceTime}>{t.bibleTime}</span>
             </li>
             <li className={styles.serviceItem}>
-              <Link href="/online-meet" className={styles.serviceName} style={{ color: '#c7a760' }}>Google Online Meet</Link>
-              <span className={styles.serviceTime}>Mon to Sat, 9:00 PM</span>
+              <Link href="/online-meet" className={styles.serviceName} style={{ color: '#c7a760' }}>{t.onlineMeetName}</Link>
+              <span className={styles.serviceTime}>{t.onlineMeetTime}</span>
             </li>
           </ul>
         </div>
@@ -77,7 +77,7 @@ export default function Footer() {
           <ul>
             <li><Phone size={16} /><div><span>{t.phone}</span><p>+91 9786888999</p></div></li>
             <li><Mail size={16} /><div><span>{t.email}</span><p>trinityprayerhouse.mdk@gmail.com</p></div></li>
-            <li><MapPin size={16} /><div><span>{t.address}</span><p><a href="https://www.google.com/maps/dir/?api=1&destination=Trinity+Prayer+House+Madukkarai+Coimbatore" target="_blank" rel="noopener noreferrer" className={styles.addressLink}>16/300, Gandhi Nagar, Madukkarai, Coimbatore - 641105</a></p></div></li>
+            <li><MapPin size={16} /><div><span>{t.address}</span><p><a href="https://www.google.com/maps/dir/?api=1&destination=Trinity+Prayer+House+Madukkarai+Coimbatore" target="_blank" rel="noopener noreferrer" className={styles.addressLink}>{t.footerAddress}</a></p></div></li>
           </ul>
         </div>
       </ScrollReveal>

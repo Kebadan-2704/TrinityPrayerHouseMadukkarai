@@ -331,8 +331,9 @@
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
-  white-space: nowrap;
-  line-height: 1.3;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.4;
 }
 
 .suggestionChip:hover {
@@ -619,4 +620,26 @@
     opacity: 1;
     transform: scale(1) translateY(0);
   }
+}
+
+:global(html:lang(ta)) .headerTitle h4,
+:global(html:lang(hi)) .headerTitle h4,
+:global(html:lang(ta)) .welcomeCard h3,
+:global(html:lang(hi)) .welcomeCard h3 {
+  letter-spacing: 0;
+  line-height: 1.38;
+}
+
+:global(html:lang(ta)) .headerTitle span,
+:global(html:lang(hi)) .headerTitle span {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.78rem;
+}
+
+:global(html:lang(ta)) .message,
+:global(html:lang(hi)) .message,
+:global(html:lang(ta)) .welcomeCard p,
+:global(html:lang(hi)) .welcomeCard p {
+  line-height: 1.7;
 }

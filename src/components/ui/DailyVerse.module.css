@@ -81,3 +81,21 @@
     width: auto;
   }
 }
+
+:global(html:lang(ta)) .title,
+:global(html:lang(hi)) .title {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.92rem;
+}
+
+:global(html:lang(ta)) .verseText,
+:global(html:lang(hi)) .verseText {
+  line-height: 1.72;
+  font-style: normal;
+}
+
+:global(html:lang(ta)) .verseRef,
+:global(html:lang(hi)) .verseRef {
+  line-height: 1.45;
+}

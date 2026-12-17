@@ -209,7 +209,7 @@
 @media (max-width: 768px) {
   .meetingHeading h2 {
     font-size: clamp(1.3rem, 5.6vw, 1.75rem);
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 
   .meetingHeading {
@@ -245,5 +245,37 @@
 
   .divider {
     margin-top: 3rem;
+  }
+}
+
+:global(html:lang(ta)) .secLabel,
+:global(html:lang(hi)) .secLabel,
+:global(html:lang(ta)) .meetingNumber,
+:global(html:lang(hi)) .meetingNumber,
+:global(html:lang(ta)) .sessionLabel,
+:global(html:lang(hi)) .sessionLabel {
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+:global(html:lang(ta)) .meetingHeading h2,
+:global(html:lang(hi)) .meetingHeading h2 {
+  line-height: 1.38;
+  letter-spacing: 0;
+}
+
+:global(html:lang(ta)) .meetingDescription,
+:global(html:lang(hi)) .meetingDescription {
+  line-height: 1.85;
+}
+
+@media (max-width: 768px) {
+  :global(html:lang(ta)) .meetingDescription,
+  :global(html:lang(hi)) .meetingDescription {
+    text-align: left;
+    border-left: 3px solid #c7a760;
+    padding-left: 1rem;
   }
 }
