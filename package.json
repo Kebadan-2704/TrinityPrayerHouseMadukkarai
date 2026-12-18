@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@next/third-parties": "^16.5.3",
-    "@opentelemetry/api": "^1.9.1",
+    "@opentelemetry/api": "^1.10.0",
     "@supabase/supabase-js": "^2.120.1",
     "@vercel/otel": "^2.3.0",
     "@vercel/speed-insights": "^2.1.1",
